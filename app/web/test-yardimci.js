@@ -78,10 +78,10 @@ export async function testSunucusu({ db = acVeritabani(':memory:'), ekonomiAcik 
   await new Promise((coz) => { sunucu.listen(0, '127.0.0.1', coz); });
   const { port } = sunucu.address();
 
-  async function istek(yontem, yol, govde = undefined, { belirtec = oturum } = {}) {
+  async function istek(yontem, yol, govde = undefined, { belirtec = oturum, basliklar = {} } = {}) {
     const yanit = await fetch(`http://127.0.0.1:${port}${yol}`, {
       method: yontem,
-      headers: { 'Content-Type': 'application/json', ...(belirtec ? { Authorization: `Bearer ${belirtec}` } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(belirtec ? { Authorization: `Bearer ${belirtec}` } : {}), ...basliklar },
       body: govde === undefined ? undefined : JSON.stringify(govde),
     });
     const tur = yanit.headers.get('content-type') ?? '';

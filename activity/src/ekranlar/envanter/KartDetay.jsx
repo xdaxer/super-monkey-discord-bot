@@ -1,6 +1,6 @@
 import { nadirlikRengi } from '../magaza/nadirlikRenk.js';
 import {
-  ChevronRight, Combine, Gift, Handshake, Sparkles,
+  Briefcase, ChevronRight, Combine, Gift, Handshake, Lock, Sparkles, Swords,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -18,13 +18,16 @@ import { bicim, cn } from '@/lib/utils.js';
 import { AdetSecici } from '../magaza/AdetSecici.jsx';
 
 const parlakKimlik = (k) => `parlak:${k}`;
+const paragonKimlik = (k) => `paragon:${k}`;
 
 /** Kart detay penceresi: sat, birleştir, hediye et. */
 export function KartDetay({
   kart, veri, yenile, kapat, birlestirSonucu,
 }) {
   const n = veri.kartlar[kart.kimlik] ?? 0;
-  const p = veri.kartlar[parlakKimlik(kart.kimlik)] ?? 0;
+  // Paragon kartın parlak sürümü yoktur.
+  const p = kart.paragon ? 0 : veri.kartlar[parlakKimlik(kart.kimlik)] ?? 0;
+  const pg = kart.paragon ? 0 : veri.kartlar[paragonKimlik(kart.kimlik)] ?? 0;
   const [secim, setSecim] = useState('normal');
   const surum = (secim === 'parlak' && p > 0) || n === 0 ? 'parlak' : 'normal';
   const parlak = surum === 'parlak';
@@ -40,10 +43,13 @@ export function KartDetay({
   const [uyeAcik, setUyeAcik] = useState(false);
   const [calistir, bekliyor] = useIslem();
 
-  const kez = parlak ? 0 : (veri.birlestirme.kartlar[kart.kimlik]?.kez ?? 0);
+  const kez = parlak || kart.paragon ? 0 : (veri.birlestirme.kartlar[kart.kimlik]?.kez ?? 0);
+  // Paragon: envanter adedi derecedir; güç özeti sunucudan (lib/paragon.js).
+  const paragonBilgi = kart.paragon ? veri.paragon?.liste.find((x) => x.kimlik === kart.kimlik) : null;
+  const tavan = veri.paragon?.dereceTavani ?? 100;
+  const kilitli = veri.birlestirme.kilitli?.[kart.kimlik] ?? 0;
   const bMax = Math.max(1, Math.min(kez, veri.birlestirme.sinir));
-  const ust = veri.birlestirme.kartlar[kart.kimlik]?.ust;
-  const ustAd = ust ? nadirlikBul(ust)?.ad : null;
+  const paragonRengi = nadirlikRengi('paragon');
   const hMax = Math.max(1, Math.min(sahip, veri.hediye.kalan));
   const sa = Math.min(satAdet, sahip);
 
@@ -80,7 +86,7 @@ export function KartDetay({
   });
 
   const bolum = 'flex flex-col gap-2 rounded-xl border border-cizgi bg-zemin/40 p-3.5';
-  const etiket = 'text-xs font-medium uppercase tracking-wide text-silik';
+  const etiket = 'text-xs font-medium text-silik';
 
   return (
     <Pencere acik degisti={(a) => { if (!a) kapat(); }} baslik={kart.ad}>
@@ -90,12 +96,22 @@ export function KartDetay({
             className="grid size-28 shrink-0 place-items-center rounded-2xl border"
             style={{ borderColor: renk, background: `radial-gradient(circle at 50% 45%, color-mix(in srgb, ${renk} 22%, transparent), transparent 70%)` }}
           >
-            <Gorsel g={nesne(kimlik)?.gorsel ?? nesne(kart.kimlik)?.gorsel} boyut={72} parlak={parlak} />
+            <Gorsel g={nesne(kimlik)?.gorsel ?? nesne(kart.kimlik)?.gorsel} boyut={72} parlak={parlak} paragon={kart.paragon} />
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <span className="text-sm font-semibold" style={{ color: renk }}>{nad?.ad}</span>
-            <div className="flex items-center gap-2 text-sm text-soluk">Değer <Muz miktar={deger} boyut={16} className="text-metin" /></div>
-            <div className="text-sm text-soluk">Sende: <span className="sayi text-metin">{n}</span>{p > 0 && <> · <span className="sayi text-muz">{p}</span> parlak</>}</div>
+            {kart.paragon ? (
+              <div className="text-sm text-soluk">Derece <span className="sayi text-lg font-semibold" style={{ color: renk }}>{n}</span><span className="sayi text-silik">/{tavan}</span></div>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-sm text-soluk">Değer <Muz miktar={deger} boyut={16} className="text-metin" /></div>
+                <div className="text-sm text-soluk">
+                  Sende: <span className="sayi text-metin">{n}</span>
+                  {p > 0 && <> · <span className="sayi text-muz">{p}</span> parlak</>}
+                  {pg > 0 && <> · Paragon derece <span className="sayi" style={{ color: paragonRengi }}>{pg}</span></>}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -114,6 +130,29 @@ export function KartDetay({
           </div>
         )}
 
+        {kart.paragon && (
+          <div className={bolum}>
+            <span className={etiket}>Paragon gücü</span>
+            <ul className="flex flex-col gap-1.5 text-sm text-soluk">
+              <li className="flex items-start gap-2">
+                <Briefcase aria-hidden className="mt-0.5 size-4 shrink-0" style={{ color: renk }} />
+                {paragonBilgi?.maymunYuzde
+                  ? <span>Maymun olarak çalışır ve sefere gider: muz <span className="sayi text-metin">+%{bicim(paragonBilgi.maymunYuzde)}</span>, direnç oranı +1. Seviyesi ve yükseltmeleri normal kartla ortak.</span>
+                  : <span>Bu kart maymun değil; gücü boss hasarına gider.</span>}
+              </li>
+              <li className="flex items-start gap-2">
+                <Swords aria-hidden className="mt-0.5 size-4 shrink-0" style={{ color: renk }} />
+                <span>Boss hasarına <span className="sayi text-metin">+%{bicim(Math.round((1 + 0.1 * (n - 1)) * 10) / 10)}</span> katar (toplam Paragon bonusun <span className="sayi text-metin">+%{bicim(veri.paragon?.bossYuzde ?? 0)}</span>, en çok %{veri.paragon?.bossTavanYuzde ?? 100}).</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Lock aria-hidden className="mt-0.5 size-4 shrink-0" style={{ color: renk }} />
+                <span>Prestijde silinmez; satılamaz, hediye ve takas edilemez. {n < tavan ? <>Derecesini artırmak için normal <span className="text-metin">{kart.ad.replace(/^Paragon /, '')}</span> kartından 3 kopya birleştir.</> : 'En yüksek derecede.'}</span>
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {!kart.paragon && (
         <div className={bolum}>
           <span className={etiket}>Sat</span>
           <div className="flex flex-wrap items-center gap-2">
@@ -131,18 +170,29 @@ export function KartDetay({
             <ChevronRight aria-hidden className="size-4" />
           </button>
         </div>
+        )}
 
-        {kez > 0 && (
+        {!kart.paragon && !parlak && (
           <div className={bolum}>
-            <span className={etiket}>Birleştir</span>
-            <p className="text-xs text-soluk"><span className="sayi">{veri.birlestirme.adet}</span> kopya → 1 kart{ustAd ? `, ${ustAd} nadirlik` : ', bir üst nadirlik'}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              <AdetSecici deger={Math.min(bAdet, bMax)} degisti={setBAdet} max={bMax} />
-              <Button tur="ikincil" bekliyor={bekliyor} onClick={birlestir}><Combine />Birleştir</Button>
-            </div>
+            <span className={etiket}>{pg > 0 ? 'Paragon derecesini artır' : "Paragon'a birleştir"}</span>
+            <p className="text-xs text-soluk">
+              {pg > 0
+                ? <><span className="sayi">{veri.birlestirme.adet}</span> kopya → <span style={{ color: paragonRengi }}>Paragon {kart.ad}</span> +1 derece (şu an <span className="sayi">{pg}</span>/{tavan})</>
+                : <><span className="sayi">{veri.birlestirme.adet}</span> kopya → <span style={{ color: paragonRengi }}>Paragon {kart.ad}</span> (kalıcı, güç verir)</>}
+              {kez === 0 && pg < tavan && (kilitli > 0 && n >= veri.birlestirme.adet
+                ? <>. Sende <span className="sayi">{n}</span> kopya var ama <span className="sayi">{kilitli}</span> tanesi çalışıyor ya da seferde; birleştirmeye <span className="sayi">{n - kilitli}</span> serbest kopya kalıyor.</>
+                : <>. Sende <span className="sayi">{n}</span> kopya var.</>)}
+            </p>
+            {kez > 0 && (
+              <div className="flex flex-wrap items-center gap-2">
+                <AdetSecici deger={Math.min(bAdet, bMax)} degisti={setBAdet} max={bMax} />
+                <Button tur="ikincil" bekliyor={bekliyor} onClick={birlestir}><Combine />Birleştir</Button>
+              </div>
+            )}
           </div>
         )}
 
+        {!kart.paragon && (
         <div className={bolum}>
           <div className="flex items-center justify-between">
             <span className={etiket}>Hediye et</span>
@@ -153,6 +203,7 @@ export function KartDetay({
             <Button tur="ikincil" disabled={veri.hediye.kalan < 1} bekliyor={bekliyor} onClick={() => setUyeAcik(true)}><Gift />Üye seç</Button>
           </div>
         </div>
+        )}
       </div>
       <UyeSecici acik={uyeAcik} degisti={setUyeAcik} sec={hediye} baslik="Hediye kime?" />
     </Pencere>

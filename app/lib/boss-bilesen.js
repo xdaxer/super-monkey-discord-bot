@@ -6,7 +6,7 @@ import { sistemAcikMi } from './ayarlar.js';
 import { gomu, zaman } from './bicim.js';
 import {
   aktifBoss, bossBul, bossGorunumu, DURUMLAR, hasarSirasi, KATILIM_KASASI, saldir, SALDIRI_BEKLEME_MS, sonucOzeti,
-  KATILIM_MUZ, TESELLI_MUZ,
+  KATILIM_MUZ, SALDIRI_MUZ, TESELLI_MUZ,
 } from './boss.js';
 import { veritabani } from './db.js';
 import { muz } from './ekonomi.js';
@@ -139,7 +139,7 @@ export function sonucDuyurusu(db, guild, savas) {
     const kasa = esyaGetir(KATILIM_KASASI);
     satirlar.push(
       `**${o.katilimci}** savaşçı toplam ${o.toplamHasar.toLocaleString('tr-TR')} hasar verdi.`,
-      `Herkese **${muz(KATILIM_MUZ)} + 2 × hasarı** (toplam ${muz(o.dagitilan)}) + ${kasa.yedek} **${kasa.ad}**.`,
+      `Herkese **${muz(KATILIM_MUZ)}** + saldırı başına ~**${muz(SALDIRI_MUZ)}** (toplam ${muz(o.dagitilan)}) + ${kasa.yedek} **${kasa.ad}**.`,
     );
   } else {
     satirlar.push(

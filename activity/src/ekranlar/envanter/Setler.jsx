@@ -32,7 +32,7 @@ function SetKarti({ s, odulAl }) {
       </div>
       <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-cizgi pt-4">
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="text-xs font-medium uppercase tracking-wide text-silik">Ödül</span>
+          <span className="text-xs font-medium text-silik">Ödül</span>
           <Muz miktar={s.odul.muz} boyut={16} />
           {s.odul.kasalar.map((k) => (
             <span key={k.kimlik} className="sayi inline-flex items-center gap-1 text-soluk" title={k.ad}>+{k.adet}<Gorsel g={k.gorsel} boyut={20} /></span>
@@ -59,9 +59,12 @@ export function Setler({ yenileEnvanter }) {
     konfeti('efsanevi');
     await Promise.all([yenile({ sessiz: true }), yenileEnvanter({ sessiz: true })]);
   };
-  const grup = (tur, baslik) => (
+  const grup = (tur, baslik, aciklama) => (
     <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">{baslik}</h2>
+      <div>
+        <h2 className="text-lg font-semibold">{baslik}</h2>
+        {aciklama && <p className="mt-0.5 text-sm text-soluk">{aciklama}</p>}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {veri.setler.filter((s) => s.tur === tur).map((s) => <SetKarti key={s.kimlik} s={s} odulAl={odulAl} />)}
       </div>
@@ -72,6 +75,7 @@ export function Setler({ yenileEnvanter }) {
       <p className="text-sm text-soluk">Bir sete ait her karttan en az birine sahip olunca ödülünü bir kez alırsın. <span className="sayi text-metin">{veri.alinan}/{veri.setler.length}</span> set ödülü alındı.</p>
       {grup('tema', 'Temalı setler')}
       {grup('nadirlik', 'Nadirlik setleri')}
+      {grup('paragon', 'Paragon setleri', 'Paragon kasadan çıkmaz: aynı karttan 3 kopyayı birleştirince o kartın Paragon sürümü olur.')}
     </div>
   );
 }

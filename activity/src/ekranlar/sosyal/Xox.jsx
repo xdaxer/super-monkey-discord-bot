@@ -105,7 +105,7 @@ export function XoxTahtasi({ oyunId, kapat, yenile }) {
         <>
           <div className="flex items-center gap-3">
             <Oyuncu uye={oyun.x} isaret="X" sirada={!son && oyun.sira === 'X'} />
-            {son ? <span className="w-14 text-center text-xs font-semibold uppercase text-silik">vs</span> : <SureHalkasi bitis={oyun.bitisMs} sure={oyun.sureMs} />}
+            {son ? <span className="w-14 text-center text-xs font-semibold text-silik">vs</span> : <SureHalkasi bitis={oyun.bitisMs} sure={oyun.sureMs} />}
             <Oyuncu uye={oyun.o} isaret="O" sirada={!son && oyun.sira === 'O'} />
           </div>
 
@@ -148,7 +148,7 @@ export function XoxTahtasi({ oyunId, kapat, yenile }) {
             <div className={cn('flex items-center gap-3 rounded-xl border p-4', bitti.berabere ? 'border-cizgi bg-yuzey-3/60' : bitti.benKazandi ? 'border-yesil/40 bg-yesil/[0.08]' : 'border-kirmizi/35 bg-kirmizi/[0.07]')}>
               {bitti.berabere ? <Handshake className="size-6 text-soluk" /> : <Trophy className={cn('size-6', bitti.benKazandi ? 'text-yesil' : 'text-kirmizi')} />}
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{bitti.berabere ? 'Berabere' : bitti.benKazandi ? 'Kazandın!' : `${uye(bitti.kazananId).ad} kazandı`}</p>
+                <p className="font-semibold">{bitti.berabere ? 'Berabere' : bitti.benKazandi ? 'Kazandın' : `${uye(bitti.kazananId).ad} kazandı`}</p>
                 <p className="text-xs text-soluk">
                   {bitti.berabere ? 'İki taraf da bahsini geri aldı.'
                     : bitti.sebep === 'sure' ? `${uye(bitti.kaybedenId).ad} süresinde oynamadı.`

@@ -561,6 +561,7 @@ CREATE TABLE IF NOT EXISTS boss_savaslari (
   can          INTEGER NOT NULL,
   aktif_uye    INTEGER NOT NULL DEFAULT 0,
   beklenen     INTEGER NOT NULL DEFAULT 0,
+  saldiri_hasari INTEGER NOT NULL DEFAULT 0,
   cikis        INTEGER,
   baslangic    INTEGER NOT NULL,
   bitis        INTEGER NOT NULL,
@@ -675,6 +676,94 @@ CREATE TABLE IF NOT EXISTS supheli_taramalari (
   zaman        INTEGER NOT NULL,
   bulunan      INTEGER NOT NULL,
   PRIMARY KEY (guild_id, gun)
+);
+
+-- Klanlar (lib/klan.js) ve klan savaslari (lib/klan-savas.js motor, durum_json).
+CREATE TABLE IF NOT EXISTS klanlar (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id     TEXT    NOT NULL,
+  ad           TEXT    NOT NULL,
+  etiket       TEXT    NOT NULL,
+  lider_id     TEXT    NOT NULL,
+  hazine       INTEGER NOT NULL DEFAULT 0,
+  ciftlik      INTEGER NOT NULL DEFAULT 0,
+  ciftlik_son  INTEGER NOT NULL DEFAULT 0,
+  puan         INTEGER NOT NULL DEFAULT 0,
+  kalkan_bitis INTEGER NOT NULL DEFAULT 0,
+  kategori_id  TEXT,
+  yazi_id      TEXT,
+  ses_id       TEXT,
+  kurulus      INTEGER NOT NULL,
+  UNIQUE (guild_id, ad),
+  UNIQUE (guild_id, etiket)
+);
+CREATE TABLE IF NOT EXISTS klan_uyeleri (
+  guild_id     TEXT    NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  klan_id      INTEGER NOT NULL,
+  katilma      INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, kullanici_id)
+);
+CREATE TABLE IF NOT EXISTS klan_basvurulari (
+  klan_id      INTEGER NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  tur          TEXT    NOT NULL,
+  zaman        INTEGER NOT NULL,
+  PRIMARY KEY (klan_id, kullanici_id)
+);
+CREATE TABLE IF NOT EXISTS klan_bekleme (
+  guild_id     TEXT    NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  bitis        INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, kullanici_id)
+);
+CREATE TABLE IF NOT EXISTS klan_arayanlar (
+  guild_id     TEXT    NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  zaman        INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, kullanici_id)
+);
+CREATE TABLE IF NOT EXISTS klan_maymunlari (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  klan_id      INTEGER NOT NULL,
+  kart         TEXT    NOT NULL,
+  seviye       INTEGER NOT NULL DEFAULT 0,
+  bagislayan   TEXT    NOT NULL,
+  zaman        INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS klan_savaslari (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id     TEXT    NOT NULL,
+  saldiran_id  INTEGER NOT NULL,
+  savunan_id   INTEGER NOT NULL,
+  durum        TEXT    NOT NULL,
+  bedel        INTEGER NOT NULL,
+  olusturma    INTEGER NOT NULL,
+  baslangic    INTEGER NOT NULL,
+  bitis        INTEGER,
+  kazanan_id   INTEGER,
+  dizilim_json TEXT    NOT NULL DEFAULT '{}',
+  durum_json   TEXT,
+  ozet_json    TEXT,
+  kanal_id     TEXT,
+  bildirilen   TEXT    NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS klan_kanal_cop (
+  guild_id     TEXT    NOT NULL,
+  kanal_id     TEXT    NOT NULL,
+  sil_zaman    INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, kanal_id)
+);
+
+-- Profil vitrini (lib/profil.js): uyenin profilinde sergiledigi kartlar ve
+-- basarimlar, JSON dizi (en cok 3'er). Elden cikan kart gosterimde atlanir.
+CREATE TABLE IF NOT EXISTS profil_vitrinleri (
+  guild_id     TEXT    NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  kartlar      TEXT    NOT NULL DEFAULT '[]',
+  basarimlar   TEXT    NOT NULL DEFAULT '[]',
+  guncelleme   INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, kullanici_id)
 );
 
 -- Yonetici bildirimleri (lib/duyuru.js): Activity'de acilir pencere olarak
@@ -842,6 +931,7 @@ function sutunlariTamamla(db) {
   if (!deneyim.includes('yukseltme')) db.exec("ALTER TABLE maymun_deneyim ADD COLUMN yukseltme TEXT NOT NULL DEFAULT '0-0-0'");
   const boss = db.prepare('PRAGMA table_info(boss_savaslari)').all().map((s) => s.name);
   if (!boss.includes('beklenen')) db.exec('ALTER TABLE boss_savaslari ADD COLUMN beklenen INTEGER NOT NULL DEFAULT 0');
+  if (!boss.includes('saldiri_hasari')) db.exec('ALTER TABLE boss_savaslari ADD COLUMN saldiri_hasari INTEGER NOT NULL DEFAULT 0');
   // Çiftlikler 2026-10-23'te üç yollu sisteme geçti: yollar ve satış için harcanan.
   // Var olan çiftliklerin harcananı arsa bedelidir; eski yükseltme harcaması
   // scripts/ciftlik-gecis.js ile iade edilir.

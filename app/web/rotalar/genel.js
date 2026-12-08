@@ -4,7 +4,9 @@
  * bir kez çeker.
  */
 
-import { KARTLAR, KASA_KIMLIKLERI, kartDegeri, kartGetir, NADIRLIK_SIRASI, NADIRLIKLER, parlakKimlik } from '../../lib/kasalar.js';
+import {
+  KART_NADIRLIKLERI, KASA_KIMLIKLERI, kartDegeri, NADIRLIKLER, PARAGON, tumKartSurumleri,
+} from '../../lib/kasalar.js';
 import { nabizKaydet } from '../../lib/arayuz-sure.js';
 import { ESYALAR } from '../../lib/esyalar.js';
 import { webdenTalepAc } from '../../lib/talep-bilesen.js';
@@ -20,15 +22,28 @@ export const rotalar = [
     sistemsiz: true,
     calistir(b) {
       const kart = (k) => ({
-        kimlik: k.kimlik, ad: k.ad, nadirlik: k.nadirlik, parlak: Boolean(k.parlak), deger: kartDegeri(k), gorsel: b.gorsel(k),
+        kimlik: k.kimlik,
+        ad: k.ad,
+        nadirlik: k.nadirlik,
+        parlak: Boolean(k.parlak),
+        paragon: Boolean(k.paragon),
+        temel: k.temelKimlik ?? null,
+        deger: kartDegeri(k),
+        gorsel: b.gorsel(k),
       });
       return {
         para: paraGorseli(),
-        nadirlikler: NADIRLIK_SIRASI.map((n) => ({
-          kimlik: n, ad: NADIRLIKLER[n].ad, simge: NADIRLIKLER[n].simge, renk: renk(NADIRLIKLER[n].renk), deger: NADIRLIKLER[n].deger,
+        // Kasa nadirlikleri + Paragon (kasadan çıkmaz, `kasadan: false`; değeri kartına göre değişir).
+        nadirlikler: KART_NADIRLIKLERI.map((n) => ({
+          kimlik: n,
+          ad: NADIRLIKLER[n].ad,
+          simge: NADIRLIKLER[n].simge,
+          renk: renk(NADIRLIKLER[n].renk),
+          deger: NADIRLIKLER[n].deger,
+          kasadan: n !== PARAGON,
         })),
-        // Normal kartlar ve parlak sürümleri (kimlik → nesne olarak kullanılsın diye düz liste).
-        kartlar: KARTLAR.flatMap((k) => [kart(k), kart(kartGetir(parlakKimlik(k.kimlik)))]),
+        // Normal kartlar, parlak ve Paragon sürümleri (kimlik → nesne olarak kullanılsın diye düz liste).
+        kartlar: tumKartSurumleri().map(kart),
         esyalar: ESYALAR.map((e) => ({
           kimlik: e.kimlik, ad: e.ad, kategori: e.kategori, tur: e.tur, fiyat: e.fiyat, aciklama: e.aciklama, gorsel: b.gorsel(e),
         })),

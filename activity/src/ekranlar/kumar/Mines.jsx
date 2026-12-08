@@ -39,7 +39,7 @@ function Kare({
           {bekliyor && <LoaderCircle className="size-7 animate-spin text-silik" />}
         </div>
         <div
-          className={cn(YUZ, 'border', tur === 'mayin' ? 'border-kirmizi/50 bg-kirmizi/15' : 'border-yesil/40 bg-yesil/10', patladi && 'bg-kirmizi/30 shadow-[0_0_36px_-4px_var(--color-kirmizi)]')}
+          className={cn(YUZ, 'border', tur === 'mayin' ? 'border-kirmizi/50 bg-kirmizi/15' : 'border-yesil/40 bg-yesil/10', patladi && 'bg-kirmizi/30')}
           style={{ transform: 'rotateY(180deg)' }}
         >
           {tur === 'mayin'
@@ -173,7 +173,7 @@ export default function Mines({ ctx }) {
 
   const bilgi = (etiket, deger, ton) => (
     <div className="flex flex-1 flex-col gap-0.5 rounded-xl border border-cizgi bg-zemin/50 px-3 py-2">
-      <span className="text-[11px] font-medium uppercase tracking-wide text-silik">{etiket}</span>
+      <span className="text-[11px] font-medium text-silik">{etiket}</span>
       <span className={cn('sayi text-lg font-semibold', ton)}>{deger}</span>
     </div>
   );

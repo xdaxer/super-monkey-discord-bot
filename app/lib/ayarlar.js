@@ -172,6 +172,13 @@ export const AYARLAR = {
   // Topluluk pazarı (lib/pazar.js); Activity → Yönetim → Pazar'dan da değişir.
   // Kapalıyken ilan açılamaz ve satın alınamaz; ilan kaldırmak serbesttir.
   'pazar.acik': { etiket: 'Pazar: alım satım açık', tur: 'acik', varsayilan: true },
+  // Activity demo modunun açık olduğu aralık (ms, UTC). 0 = o uç sınırsız; ikisi de 0 ise demo hep açık.
+  'demo.baslangic': { etiket: 'Demo modu: başlangıç (ms)', tur: 'sayi', varsayilan: 0, min: 0, max: 4_102_444_800_000 },
+  'demo.bitis': { etiket: 'Demo modu: bitiş (ms)', tur: 'sayi', varsayilan: 0, min: 0, max: 4_102_444_800_000 },
+  // Etkinlik yarışması (lib/yarisma.js): ayrı bakiyeli, süreli muz yarışı. 0 = tanımsız.
+  'yarisma.baslangic': { etiket: 'Yarışma: başlangıç (ms)', tur: 'sayi', varsayilan: 0, min: 0, max: 4_102_444_800_000 },
+  'yarisma.bitis': { etiket: 'Yarışma: bitiş (ms)', tur: 'sayi', varsayilan: 0, min: 0, max: 4_102_444_800_000 },
+  'yarisma.kanal': { etiket: 'Yarışma: duyuru kanalı', tur: 'kanal', varsayilan: null },
   'pazar.kesintiYuzde': {
     etiket: 'Pazar: satış kesintisi (%)', tur: 'sayi', varsayilan: 10, min: 0, max: 50,
   },

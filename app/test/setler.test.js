@@ -39,7 +39,9 @@ describe('set tanımları', () => {
     assert.equal(new Set(SETLER.map((s) => s.kimlik)).size, SETLER.length);
     const kimlikler = new Set(KARTLAR.map((k) => k.kimlik));
     for (const s of SETLER) {
-      assert.ok(s.kartlar.every((k) => kimlikler.has(k)), s.kimlik);
+      // Paragon setleri temalı setin kartlarının Paragon sürümlerini ister.
+      const gecerli = s.tur === 'paragon' ? (k) => kimlikler.has(k.replace(/^paragon:/, '')) && k.startsWith('paragon:') : (k) => kimlikler.has(k);
+      assert.ok(s.kartlar.every(gecerli), s.kimlik);
       assert.ok(odulDegeri(s.odul) > 0);
     }
   });

@@ -71,7 +71,7 @@ export function Masa({ className, children }) {
 /** Makine/pist gibi koyu, oyuksu sahne yüzeyi. */
 export function Sahne({ className, children }) {
   return (
-    <div className={cn('relative overflow-hidden rounded-3xl border border-cizgi bg-gradient-to-b from-yuzey-2 to-yuzey shadow-kart', className)}>
+    <div className={cn('relative overflow-hidden rounded-3xl border border-cizgi bg-yuzey-2', className)}>
       {children}
     </div>
   );
@@ -120,7 +120,7 @@ export function AtPulu({
   const renk = `var(--color-${AT_RENKLERI[(no - 1) % AT_RENKLERI.length]})`;
   return (
     <span
-      className={cn('sayi relative inline-grid shrink-0 place-items-center rounded-full font-display font-bold leading-none text-zemin shadow-[0_2px_6px_rgb(0_0_0/0.55)] ring-2 ring-zemin/60', className)}
+      className={cn('sayi relative inline-grid shrink-0 place-items-center rounded-full font-display font-semibold leading-none text-zemin shadow-[0_2px_6px_rgb(0_0_0/0.55)] ring-2 ring-zemin/60', className)}
       style={{
         width: boyut, height: boyut, fontSize: Math.round(boyut * 0.5), background: `radial-gradient(circle at 35% 30%, color-mix(in oklab, ${renk} 65%, white), ${renk} 62%)`,
       }}

@@ -37,7 +37,7 @@ export default function Siralama({ veri }) {
     <Kart>
       <KartBaslik ikon={Trophy} baslik="Hasar sıralaması" aciklama={`${bicim(veri.ben.katilimci)} savaşçı katıldı`} />
       {liste.length === 0 ? (
-        <p className="py-6 text-center text-sm text-soluk">Henüz kimse saldırmadı. İlk vuran sen ol!</p>
+        <p className="py-6 text-center text-sm text-soluk">Henüz kimse saldırmadı. İlk vuran sen ol.</p>
       ) : (
         <ol className="flex flex-col gap-1">
           {liste.map((x) => <Satir key={x.uye.id} sira={x.sira} uye={x.uye} hasar={x.hasar} en={en} ben={x.uye.id === kullanici?.id} />)}

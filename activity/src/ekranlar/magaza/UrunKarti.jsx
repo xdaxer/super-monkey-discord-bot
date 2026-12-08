@@ -14,7 +14,7 @@ import { Fiyat } from './Fiyat.jsx';
 /** Ürün görseli: ortada, hafif ışıklı alan. */
 export function GorselAlani({ g, boyut = 72, children }) {
   return (
-    <div className="relative grid h-24 place-items-center overflow-hidden sm:h-32 rounded-xl border border-cizgi bg-zemin/50 bg-[radial-gradient(circle_at_50%_45%,var(--color-yuzey-3),transparent_70%)]">
+    <div className="relative grid h-24 place-items-center overflow-hidden sm:h-32 rounded-xl border border-cizgi bg-zemin/50">
       <Gorsel g={g} boyut={boyut} />
       {children}
     </div>
@@ -64,7 +64,7 @@ export function UrunKarti({
           </div>
         )}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-medium uppercase tracking-wide text-silik">{kasa ? 'Toplam' : 'Fiyat'}</span>
+          <span className="text-xs font-medium text-silik">{kasa ? 'Toplam' : 'Fiyat'}</span>
           <Fiyat fiyat={e.fiyat} eski={e.eski} indirimli={e.indirimli} adet={adet} />
         </div>
         <Button

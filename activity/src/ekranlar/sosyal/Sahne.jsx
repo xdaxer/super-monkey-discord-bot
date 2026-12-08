@@ -59,7 +59,7 @@ function ZarSahnesi({ sonuc, bitir }) {
   return (
     <div className="flex items-stretch gap-3">
       {taraf('meydan', sonuc.meydan, 0)}
-      <div className="grid place-items-center text-xs font-semibold uppercase text-silik">vs</div>
+      <div className="grid place-items-center text-xs font-semibold text-silik">vs</div>
       {taraf('rakip', sonuc.rakip, 2)}
     </div>
   );
@@ -84,10 +84,10 @@ function ParaSahnesi({ sonuc, bitir }) {
           className="relative size-28 [transform-style:preserve-3d]"
         >
           <div className={cn(yuz, 'border-muz-koyu bg-yuzey-3')}>
-            <div className="flex flex-col items-center gap-1"><Gorsel g={para} boyut={44} /><span className="text-xs font-bold tracking-widest text-muz">YAZI</span></div>
+            <div className="flex flex-col items-center gap-1"><Gorsel g={para} boyut={44} /><span className="text-xs font-semibold tracking-widest text-muz">YAZI</span></div>
           </div>
           <div className={cn(yuz, 'border-muz-koyu bg-yuzey-3 [transform:rotateX(180deg)]')}>
-            <div className="flex flex-col items-center gap-1"><Crown className="size-10 text-muz" /><span className="text-xs font-bold tracking-widest text-muz">TURA</span></div>
+            <div className="flex flex-col items-center gap-1"><Crown className="size-10 text-muz" /><span className="text-xs font-semibold tracking-widest text-muz">TURA</span></div>
           </div>
         </motion.div>
       </div>
@@ -154,7 +154,7 @@ export function SonucBandi({ sonuc }) {
     >
       <Trophy className={cn('size-6 shrink-0', sonuc.benKazandi ? 'text-yesil' : 'text-kirmizi')} />
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">{sonuc.benKazandi ? 'Kazandın!' : `${kazanan.ad} kazandı`}</p>
+        <p className="font-semibold">{sonuc.benKazandi ? 'Kazandın' : `${kazanan.ad} kazandı`}</p>
         <p className="text-xs text-soluk">Havuz {sonuc.havuz} muz, {sonuc.kasa} muz kasa payı.</p>
       </div>
       <Muz miktar={sonuc.benKazandi ? sonuc.kazanc : -sonuc.bahis} isaretli boyut={18} className="text-lg" />

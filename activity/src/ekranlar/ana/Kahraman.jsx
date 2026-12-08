@@ -42,7 +42,6 @@ export function Kahraman({ o }) {
   return (
     <section
       className="yuzey-kart relative overflow-hidden p-5 sm:p-6"
-      style={{ backgroundImage: `radial-gradient(520px 200px at 0% 0%, color-mix(in oklab, ${renk} 14%, transparent), transparent 70%)` }}
     >
       <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="flex min-w-0 items-center gap-4">
@@ -56,7 +55,7 @@ export function Kahraman({ o }) {
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="truncate font-display text-2xl font-bold leading-tight">{kim?.ad}</h2>
+              <h2 className="truncate font-display text-2xl font-semibold leading-tight">{kim?.ad}</h2>
               {o.prestij.seviye > 0 && (
                 <span className="flex shrink-0 items-center gap-0.5 text-muz" title="Prestij" aria-label={`Prestij ${o.prestij.seviye}`}>
                   <Star className="size-4 fill-current" /><span className="sayi text-sm font-semibold">{o.prestij.seviye}</span>
@@ -73,8 +72,8 @@ export function Kahraman({ o }) {
           </div>
         </div>
         <div className="md:text-right">
-          <p className="text-xs font-medium uppercase tracking-wider text-silik">Bakiye</p>
-          <Muz miktar={canli ?? o.bakiye} canli boyut={38} className="text-4xl font-bold text-muz sm:text-5xl" />
+          <p className="text-xs font-medium text-silik">Bakiye</p>
+          <Muz miktar={canli ?? o.bakiye} canli boyut={38} className="text-4xl font-semibold text-muz sm:text-5xl" />
         </div>
       </div>
       {/* Seviye ilerlemesi avatar halkasında ve XP satırında; ayrıca çubuk yok. */}

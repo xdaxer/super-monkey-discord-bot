@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  bossCikar, KATILIM_MUZ, SON_VURUS_MUZ, sonSavasOdemesi, sonuclandir, SURE_MS, TESELLI_MUZ,
+  bossCikar, odulHesapla, SON_VURUS_MUZ, sonSavasOdemesi, sonuclandir, SURE_MS, TESELLI_MUZ,
 } from '../lib/boss.js';
 import { etkinlikBaslat } from '../lib/etkinlik.js';
 import { guncelle } from '../lib/hisse.js';
@@ -36,7 +36,7 @@ const haberYaz = (s, sembol, saat, yuzde = 12.5) => s.db
 describe('web API: olaylar', () => {
   it('boş: boss yok, sonuç yok, haber yok', () => sunucuyla(async (s) => {
     assert.deepEqual(await olaylar(s), {
-      boss: null, bossSonuc: null, duyurular: [], etkinlikler: [], haberler: [],
+      klanSira: null, boss: null, bossSonuc: null, duyurular: [], etkinlikler: [], haberler: [],
     });
   }));
 
@@ -63,7 +63,7 @@ describe('web API: olaylar', () => {
       { ...v.bossSonuc, gorsel: undefined },
       {
         id: savas.id, ad: 'Bloonarius', gorsel: undefined, elit: false, durum: 'yenildi', katilimci: 1,
-        muz: KATILIM_MUZ + 2 * 1 + SON_VURUS_MUZ, hasar: 1, sira: 1, sonVurus: true, kasalar: ['kasa-ahsap', 'kasa-altin', 'kasa-demir'],
+        muz: odulHesapla(1, savas.saldiri_hasari) + SON_VURUS_MUZ, hasar: 1, sira: 1, sonVurus: true, kasalar: ['kasa-ahsap', 'kasa-altin', 'kasa-demir'],
       },
     );
     assert.equal(v.bossSonuc.muz, saldiri.veri.odul.muz);

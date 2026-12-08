@@ -103,7 +103,7 @@ export default function Slot({ ctx }) {
     <>
       <Sahne className="flex flex-col items-center gap-5 px-3 py-8 sm:px-6">
         {/* Makaralar kabın genişliğine uyar (sabit genişlik dar sütunda taşıyordu). */}
-        <div className="relative w-full max-w-md rounded-3xl border border-cizgi-guclu bg-gradient-to-b from-yuzey-3 to-yuzey-2 p-3 shadow-kart sm:p-4">
+        <div className="relative w-full max-w-md rounded-3xl border border-cizgi-guclu bg-yuzey-3 p-3 sm:p-4">
           <div className="relative flex gap-2 sm:gap-3">
             {[0, 1, 2].map((i) => (
               <Makara
@@ -120,7 +120,7 @@ export default function Slot({ ctx }) {
             <motion.div
               aria-hidden
               animate={{ opacity: kazandi ? 1 : 0.18, scaleX: kazandi ? 1 : 0.96 }}
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-muz shadow-[0_0_10px_var(--color-muz)]"
+              className="pointer-events-none absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-muz"
             />
           </div>
         </div>
@@ -149,7 +149,7 @@ export default function Slot({ ctx }) {
       <Bilgi baslik="Çarpan tablosu" ikon={Cherry}>
         <table className="w-full text-left">
           <thead>
-            <tr className="text-xs uppercase tracking-wide text-silik">
+            <tr className="text-xs text-silik">
               <th className="pb-2 font-medium">Sembol</th>
               <th className="pb-2 text-right font-medium">Üçlü</th>
               <th className="pb-2 text-right font-medium">İkili</th>

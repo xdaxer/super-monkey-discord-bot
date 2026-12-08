@@ -24,7 +24,7 @@ const HIZLI = ['100', '1k', '10k', '100k'];
 function Bilgi({ etiket, children }) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
-      <span className="text-xs font-medium uppercase tracking-wide text-silik">{etiket}</span>
+      <span className="text-xs font-medium text-silik">{etiket}</span>
       <span className="truncate font-display text-lg font-semibold">{children}</span>
     </div>
   );
@@ -37,7 +37,7 @@ function Hareketler({ liste }) {
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-cizgi text-left text-xs uppercase tracking-wide text-silik">
+            <tr className="border-b border-cizgi text-left text-xs text-silik">
               <th className="py-2 pr-3 font-medium">Zaman</th>
               <th className="py-2 pr-3 font-medium">Tür</th>
               <th className="py-2 pr-3 text-right font-medium">Miktar</th>

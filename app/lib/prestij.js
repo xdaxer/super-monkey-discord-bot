@@ -21,7 +21,8 @@
  *  - Cüzdan sıfırlanır (yok edilen muz); çiftlikler ise satılıp satış değeri
  *    ve depodaki muz yeni cüzdana aktarılır. Çiftlik ekonominin ana
  *    yatırımıdır; silinseydi en çok yatırım yapan en çok cezalandırılırdı.
- *  - Kilitli varlık (aktif mevduat, açık blackjack/mines/düello/XOX) varken
+ *  - Kilitli varlık (aktif mevduat, açık blackjack/mines/düello/XOX, pazarda
+ *    açık ilan ya da alım isteği) varken
  *    prestij yapılamaz; yoksa o varlık sıfırlamayı atlatır ya da yok olurdu.
  *  - Piyango bileti engel değildir (2026-10-23, kullanıcı isteğiyle): bilet
  *    prestijden sonra da geçerli kalır, kazanırsa ikramiye yeni cüzdana
@@ -34,8 +35,11 @@ import {
   bakiye, bicimle, dus, islem, TURLER,
 } from './ekonomi.js';
 import { ciftlikDevirToplami, ciftlikleriDevret } from './ciftlik.js';
-import { esyaEkle, esyaHareketi } from './envanter.js';
-import { kartMi, kasaMi } from './kasalar.js';
+import {
+  adet, envanter, esyaEkle, esyaHareketi,
+} from './envanter.js';
+import { devredilirKartMi, kasaMi, paragonMi } from './kasalar.js';
+import { setIlerlemesi, SETLER } from './setler.js';
 import { seferleriSil } from './sefer.js';
 import {
   MAKS_PRESTIJ, prestijSeviyesi, seviyeCarpani,
@@ -99,8 +103,19 @@ export const SIFIRLANACAKLAR = Object.freeze([
     },
   },
   {
-    kod: 'kartlar', ad: 'Kartlar (normal ve parlak)', birim: 'kart',
-    sifirla: (db, g, u) => envanterSil(db, g, u, kartMi),
+    kod: 'kartlar', ad: 'Kartlar (normal ve parlak; çalışan maymunun 1 kopyası kalır, Paragon korunur)', birim: 'kart',
+    sifirla: (db, g, u) => {
+      // /calis'e kilitli maymunun tek kopyası korunur (deneyimiyle çalışmaya
+      // devam etsin); fazla kopyaları diğer kartlarla birlikte silinir.
+      // Paragon kartlar hiç silinmez (2026-11-07; devredilemedikleri için muz taşımaz).
+      const kilitli = db.prepare('SELECT maymun FROM calismalar WHERE guild_id = ? AND kullanici_id = ?')
+        .get(String(g), String(u))?.maymun ?? null;
+      const kalsin = kilitli && !paragonMi(kilitli) && adet(db, g, u, kilitli) > 0 ? kilitli : null;
+      const silinen = envanterSil(db, g, u, devredilirKartMi);
+      if (!kalsin) return silinen;
+      esyaEkle(db, g, u, kalsin, 1);
+      return silinen - 1;
+    },
   },
   {
     kod: 'kasalar', ad: 'Açılmamış kasalar', birim: 'kasa',
@@ -111,9 +126,17 @@ export const SIFIRLANACAKLAR = Object.freeze([
     sifirla: (db, g, u) => envanterSil(db, g, u, (esya) => esya === 'seri-koruyucu'),
   },
   {
-    kod: 'setler', ad: 'Koleksiyon seti ödül kaydı (setler yeniden kazanılır)', birim: 'set',
-    sifirla: (db, g, u) => Number(db
-      .prepare('DELETE FROM set_oduller WHERE guild_id = ? AND kullanici_id = ?').run(String(g), String(u)).changes),
+    kod: 'setler', ad: 'Koleksiyon seti ödül kaydı (setler yeniden kazanılır; Paragonların tamamladıkları hariç)', birim: 'set',
+    sifirla: (db, g, u) => {
+      // Kartlardan sonra çalışır: kalan envanter (Paragonlar) bir seti hâlâ
+      // tamamlıyorsa kaydı silinmez, yoksa ödülü her prestijde bedava alınırdı.
+      const sahip = envanter(db, g, u);
+      const korunan = SETLER.filter((s) => setIlerlemesi(sahip, s).tamam).map((s) => s.kimlik);
+      return Number(db
+        .prepare(`DELETE FROM set_oduller WHERE guild_id = ? AND kullanici_id = ?
+          AND set_kimligi NOT IN (${korunan.map(() => '?').join(', ') || "''"})`)
+        .run(String(g), String(u), ...korunan).changes);
+    },
   },
   {
     kod: 'seferler', ad: 'Dönmemiş ve toplanmamış seferler (kartlarla birlikte)', birim: 'sefer',
@@ -133,6 +156,7 @@ export const KORUNANLAR = Object.freeze([
   'Özel renk rolü',
   'Başarımlar (alınmış başarım ödülleri tekrar verilmez)',
   'Görev ilerlemesi ve prestij seviyen',
+  'Paragon kartlar ve dereceleri (Paragonların tamamladığı setlerin ödül kaydıyla)',
   'Maymun deneyimleri ve yükseltmeleri (kart yeniden kazanılınca seviyesi ve yollarıyla döner)',
   'Günlük seri',
   'Etkin takviyeler (XP İksiri, Muz Çiftliği süreleri)',
@@ -190,6 +214,25 @@ export const ENGELLER = Object.freeze([
       .prepare('SELECT 1 AS var FROM hisse_pozisyonlari WHERE guild_id = ? AND kullanici_id = ? AND adet > 0')
       .get(String(g), String(u))
       ? 'Elinde hisse var. Önce **Borsa** ekranından hepsini sat.'
+      : null),
+  },
+  {
+    // İlandaki kartlar envanterden emanete çıkar; prestij envanteri silerken
+    // onları görmez, ilan sonra iptal edilince kartlar geri dönerdi.
+    kod: 'pazar-ilan',
+    kontrol: (db, g, u) => (db
+      .prepare("SELECT 1 AS var FROM pazar_ilanlari WHERE guild_id = ? AND satici_id = ? AND durum = 'acik' AND adet > 0")
+      .get(String(g), String(u))
+      ? 'Pazarda açık ilanın var. Önce **Pazar → İlan ve isteklerim** ekranından kaldır.'
+      : null),
+  },
+  {
+    // Alım isteğindeki muz emanette durur; cüzdanla birlikte sıfırlanmazdı.
+    kod: 'pazar-istek',
+    kontrol: (db, g, u) => (db
+      .prepare("SELECT 1 AS var FROM alim_istekleri WHERE guild_id = ? AND alici_id = ? AND durum = 'acik' AND adet > 0")
+      .get(String(g), String(u))
+      ? 'Pazarda açık alım isteğin var (muzu emanette). Önce **Pazar → İlan ve isteklerim** ekranından kaldır.'
       : null),
   },
   {

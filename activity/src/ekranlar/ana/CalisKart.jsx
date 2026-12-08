@@ -66,7 +66,7 @@ function MaymunOzeti({ m, onSec }) {
   }
   return (
     <button type="button" onClick={onSec} className="flex items-center gap-3 rounded-xl border p-3 text-left transition-colors hover:bg-yuzey-3" style={{ borderColor: nadirlikRengi(m.kart.nadirlik) }}>
-      <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-yuzey-3"><Gorsel g={m.kart.gorsel} boyut={36} parlak={m.kart.parlak} /></div>
+      <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-yuzey-3"><Gorsel g={m.kart.gorsel} boyut={36} parlak={m.kart.parlak} paragon={m.kart.nadirlik === 'paragon'} /></div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <p className="truncate text-sm font-medium">{m.kart.ad}</p>
@@ -121,7 +121,7 @@ function MaymunSecimi({ acik, degisti, aktif, secildi }) {
                 className={cn('secim flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors', secili ? 'border-muz/50 bg-muz/10' : 'border-cizgi bg-yuzey-2 hover:border-cizgi-guclu')}
               >
                 <span className="grid size-11 shrink-0 place-items-center rounded-lg border bg-yuzey-3" style={{ borderColor: nadirlikRengi(m.kart.nadirlik) }}>
-                  <Gorsel g={m.kart.gorsel} boyut={32} parlak={m.kart.parlak} />
+                  <Gorsel g={m.kart.gorsel} boyut={32} parlak={m.kart.parlak} paragon={m.kart.nadirlik === 'paragon'} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <p className="flex items-center gap-1.5 truncate text-sm font-medium">
@@ -219,10 +219,10 @@ function OlayKarti({ olay, coz, bekliyor }) {
     <motion.div
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col gap-3 rounded-xl border border-muz/40 bg-gradient-to-br from-muz/15 to-transparent p-4"
+      className="flex flex-col gap-3 rounded-xl border border-muz/40 bg-muz/10 p-4"
     >
       <div className="flex items-start justify-between gap-3">
-        <p className="flex items-center gap-2 font-display text-lg font-semibold"><EmojiIkon emoji={olay.emoji} btd={OLAY_BTD[olay.kimlik]} boyut={28} />{olay.ad}!</p>
+        <p className="flex items-center gap-2 font-display text-lg font-semibold"><EmojiIkon emoji={olay.emoji} btd={OLAY_BTD[olay.kimlik]} boyut={28} />{olay.ad}</p>
         <GeriSayim hedef={olay.bitis} bitince="kaçtı" className="sayi shrink-0 text-xs text-soluk" />
       </div>
       <p className="text-sm text-metin/90"><Md metin={olay.metin} /></p>
@@ -241,7 +241,7 @@ function OlayKarti({ olay, coz, bekliyor }) {
 function AnlikOlay({ olay }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-muz/30 bg-muz/[0.07] p-3 text-sm">
-      <p><b className="inline-flex items-center gap-1.5 align-[-0.15em]"><EmojiIkon emoji={olay.emoji} btd={OLAY_BTD[olay.kimlik]} boyut={18} />{olay.ad}!</b> <Md metin={olay.metin} /></p>
+      <p><b className="inline-flex items-center gap-1.5 align-[-0.15em]"><EmojiIkon emoji={olay.emoji} btd={OLAY_BTD[olay.kimlik]} boyut={18} />{olay.ad}</b> <Md metin={olay.metin} /></p>
       {olay.muz > 0 && <span className="sayi font-semibold text-yesil">+{bicim(olay.muz)}</span>}
       {olay.kasa && <div className="flex items-center gap-2 text-xs text-soluk"><KasaEtiketi kasa={olay.kasa} boyut={18} /> envanterine eklendi</div>}
     </div>
@@ -294,7 +294,7 @@ export function CalisKart({ o, yenile }) {
       setBitis(Date.now() + r.kalanMs);
       setSonuc(r);
       if (r.olayEtkisi?.secenekler) setBekleyen(r.olayEtkisi);
-      if (r.maymun?.seviyeAtladi) bildirimGoster(`**${r.maymun.kart.ad}** Sv ${r.maymun.seviye} oldu, artık daha az yoruluyor!`, 'basari');
+      if (r.maymun?.seviyeAtladi) bildirimGoster(`**${r.maymun.kart.ad}** Sv ${r.maymun.seviye} oldu, artık daha az yoruluyor`, 'basari');
       yenile();
     });
   };
@@ -303,7 +303,7 @@ export function CalisKart({ o, yenile }) {
     const r = await api('/api/calis/yoklama', { govde: { secim, bosTik } });
     setBilgi(r.bilgi);
     bildirimGoster(
-      r.dogru ? 'Yoklama tamam, çalışmaya devam.' : `Yanlış maymun! Ustabaşı **${sure(r.cezaMs)}** sonra yeniden soracak.`,
+      r.dogru ? 'Yoklama tamam, çalışmaya devam.' : `Yanlış maymun. Ustabaşı **${sure(r.cezaMs)}** sonra yeniden soracak.`,
       r.dogru ? 'basari' : 'hata',
     );
   });
@@ -331,7 +331,7 @@ export function CalisKart({ o, yenile }) {
     await api('/api/magaza/al', { govde: { kimlik: bilgi.totem.kimlik } });
     setBilgi(await api('/api/calis'));
     setBitis(Date.now());
-    bildirimGoster('Enerji Totemi enerjini doldurdu!', 'basari');
+    bildirimGoster('Enerji Totemi enerjini doldurdu', 'basari');
     yenile();
   });
 
@@ -362,7 +362,7 @@ export function CalisKart({ o, yenile }) {
           <EnerjiCubugu bilgi={bilgi} alinma={alinma} />
         </div>
         <div className="flex flex-col gap-2">
-          <p className="text-xs font-medium uppercase tracking-wide text-silik">Çalışan maymun</p>
+          <p className="text-xs font-medium text-silik">Çalışan maymun</p>
           <MaymunOzeti m={bilgi.maymun} onSec={() => setMaymunPencere(true)} />
         </div>
       </div>

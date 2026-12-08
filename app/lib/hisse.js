@@ -14,10 +14,10 @@
  * şirkete haber şoku gelir (aritmetik ±%8–20, beklenen etkisi sıfır); Türkiye
  * saatiyle 00:00–08:00 arası haber çıkmaz.
  *
- * Emir etkisi: alım fiyatı yukarı, satım aşağı iter; log-fiyat değişimi
- * işlem tutarı / şirketin derinliği (en çok ±%10). Emir bu kaymanın ortasından
- * dolar (ortalama fiyat), yani al-hemen-sat döngüsü komisyon kadar kaybettirir;
- * etki doğrusal olduğundan emri bölmek de kazandırmaz.
+ * Emir etkisi: alım fiyatı yukarı, satım aşağı iter; fiyat, işlem gören adede
+ * bağlı yoldan bağımsız bir eğri üzerinde yürür (bkz. emirEtkisi). Emir eğri
+ * boyunca dolar (ortalama fiyat), yani al-hemen-sat döngüsü komisyon kadar
+ * kaybettirir; emri bölmek ya da parça parça alıp tek seferde satmak da kazandırmaz.
  *
  * Güncelleme her ADIM_MS (5 dk) başında bir kez yapılır (2026-10-23; önceden
  * saatlikti, bir saatte birkaç alım-satım yapılabilsin diye hızlandı):
@@ -56,9 +56,6 @@ export const SAKLAMA_MS = 3 * 24 * SAAT_MS;
 /** Taban ve tavan, değer çizgisinin katı olarak. */
 export const TABAN_CARPAN = 0.3;
 export const TAVAN_CARPAN = 3;
-/** Tek emrin log-fiyata en çok etkisi (0,25 ≈ fiyatta +%28 / −%22). */
-export const EMIR_ETKI_SINIRI = 0.25;
-
 export const KOMISYON_YUZDE = 1;
 export const KISI_BASI_ADET = 10_000;
 export const ISLEM_BEKLEME_MS = 30_000;
@@ -73,8 +70,8 @@ export const ENDEKS_TABAN = 10_000;
  * Şirketler. `oynaklik`: adım başına (5 dk) log-fiyat standart sapması; saatlik
  * oynaklık bunun √12 ≈ 3,5 katıdır (MUZC ~%2,8 … SMTK ~%10 saatte).
  * `aylik`: değer çizgisinin aylık büyümesi (riskli şirket daha çok getirir).
- * `derinlik`: log-fiyatı 1 oynatan işlem tutarı (muz); 10.000 muzluk emir
- * MUZC'yi ~%5, SMTK'yi ~%1,3 oynatır (2026-10-23'te 20 kat sığlaştırıldı:
+ * `derinlik`: emir eğrisinin ölçeği (muz; küçük emirde log-fiyatı 1 oynatacak
+ * işlem tutarı); 10.000 muzluk emir MUZC'yi ~%5, SMTK'yi ~%1,3 oynatır (2026-10-23'te 20 kat sığlaştırıldı:
  * kullanıcı "yüklü alım satımın etkisi çok daha büyük olsun" dedi).
  */
 export const SIRKETLER = Object.freeze([
@@ -160,15 +157,40 @@ export function sonrakiFiyat(sirket, fiyat, rastgele = Math.random, sok = 0, { z
 
 /**
  * Emir etkisi (saf): `adet` hisselik emir fiyatı ne kadar kaydırır ve
- * ortalama hangi fiyattan dolar. Log-fiyat değişimi tutar / derinlik (en çok
- * EMIR_ETKI_SINIRI); dolum, kaymanın integral ortalamasıdır.
- * @returns {{etki: number, ortalama: number, sonFiyat: number}} etki işaretli (alım +)
+ * ortalama hangi fiyattan dolar. Fiyat tek bir eğri üzerinde yürür: alınan her
+ * hisse 1/fiyat'ı 1/derinlik azaltır, satılan artırır (küçük emirde log-fiyat
+ * değişimi ≈ tutar / derinlik). Dolum tutarı eğrinin altındaki alandır:
+ * derinlik × |ln(son fiyat / ilk fiyat)|. Eğri yoldan bağımsızdır: emri bölmek,
+ * birleştirmek ya da sırasını değiştirmek sonucu değiştirmez; aynı adette al-sat
+ * fiyatı başladığı yere, parayı (komisyon hariç) yerine döndürür.
+ * `zaman`daki taban/tavana dayanan emrin kalanı o sınırdan dolar ve fiyat
+ * sınırda kalır (emir sahibinin aleyhinedir, kâr yolu açmaz).
+ *
+ * 2026-11-01'e kadar etki tek emirde ±0,25 log ile kesiliyordu: parça parça
+ * alım fiyatı her seferinde ayrı iterken tek büyük satış sınırda kesildiğinden
+ * pompala-hepsini-sat döngüsü bir adım içinde kâr ettiriyordu.
+ * @returns {{etki: number, ortalama: number, sonFiyat: number}} etki: log-fiyat değişimi (alım +)
  */
-export function emirEtkisi(sirket, fiyat, adet, yon) {
-  const buyukluk = Math.min(EMIR_ETKI_SINIRI, (adet * fiyat) / sirket.derinlik);
-  const etki = yon === 'al' ? buyukluk : -buyukluk;
-  const ortalama = etki === 0 ? fiyat : (fiyat * Math.expm1(etki)) / etki;
-  return { etki, ortalama, sonFiyat: fiyat * Math.exp(etki) };
+export function emirEtkisi(sirket, fiyat, adet, yon, zaman = EGILIM_BASLANGICI) {
+  const d = sirket.derinlik;
+  const alt = taban(sirket, zaman);
+  const ust = tavan(sirket, zaman);
+  const ilk = Math.min(ust, Math.max(alt, fiyat));
+  if (!(adet > 0)) return { etki: 0, ortalama: ilk, sonFiyat: ilk };
+  const alim = yon === 'al';
+  const sinir = alim ? ust : alt;
+  // Sınıra varana kadar eğri üzerinde dolan adet.
+  const egride = Math.abs(d * (1 / ilk - 1 / sinir));
+  let sonFiyat;
+  let tutar;
+  if (adet < egride) {
+    sonFiyat = 1 / (1 / ilk + (alim ? -adet : adet) / d);
+    tutar = d * Math.abs(Math.log(sonFiyat / ilk));
+  } else {
+    sonFiyat = sinir;
+    tutar = d * Math.abs(Math.log(sinir / ilk)) + (adet - egride) * sinir;
+  }
+  return { etki: Math.log(sonFiyat / ilk), ortalama: tutar / adet, sonFiyat };
 }
 
 const OLUMLU = [
@@ -349,8 +371,8 @@ function etkiYaz(db, guildId, sirket, fiyat, simdi) {
 }
 
 /** Alımın tutarı: emir etkisiyle ortalama dolum, brüt, komisyon ve toplam. */
-function alimHesapla(sirket, ham, adet) {
-  const e = emirEtkisi(sirket, ham, adet, 'al');
+function alimHesapla(sirket, ham, adet, simdi) {
+  const e = emirEtkisi(sirket, ham, adet, 'al', simdi);
   const brut = Math.round(adet * e.ortalama);
   const komisyon = komisyonHesapla(brut);
   return {
@@ -403,7 +425,7 @@ export function al(db, {
       let ust = Math.floor(tutar / ham) + 1;
       while (alt < ust) {
         const orta = Math.ceil((alt + ust) / 2);
-        if (alimHesapla(sirket, ham, orta).toplam <= tutar) alt = orta;
+        if (alimHesapla(sirket, ham, orta, simdi).toplam <= tutar) alt = orta;
         else ust = orta - 1;
       }
       alinacak = alt;
@@ -420,7 +442,7 @@ export function al(db, {
       };
     }
 
-    const h = alimHesapla(sirket, ham, alinacak);
+    const h = alimHesapla(sirket, ham, alinacak, simdi);
     const { komisyon, toplam } = h;
     const fiyat = islemFiyati(h.ortalama);
     const kalan = dus(db, {
@@ -480,7 +502,7 @@ export function sat(db, {
     if (satilacak > mevcut.adet) return { ok: false, sebep: `Yalnız ${mevcut.adet.toLocaleString('tr-TR')} ${sirket.sembol} hissen var.` };
 
     const ham = guncelFiyat(db, guildId, sirket.sembol);
-    const e = emirEtkisi(sirket, ham, satilacak, 'sat');
+    const e = emirEtkisi(sirket, ham, satilacak, 'sat', simdi);
     const fiyat = islemFiyati(e.ortalama);
     const brut = Math.round(satilacak * e.ortalama);
     const komisyon = komisyonHesapla(brut);

@@ -29,7 +29,7 @@ function Ozet({ v }) {
       <div className="flex flex-col gap-3">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-silik"><Lock className="size-3.5" />Kilitli tutar</p>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-silik"><Lock className="size-3.5" />Kilitli tutar</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <Muz miktar={v.kilitli} boyut={22} className="font-display text-2xl font-semibold" />
               <span className="sayi text-sm text-soluk">/ {bicim(v.tavan)}</span>
@@ -44,7 +44,7 @@ function Ozet({ v }) {
         </p>
       </div>
       <div className="flex flex-col gap-2 sm:items-end">
-        <p className="text-xs font-medium uppercase tracking-wide text-silik">Aktif mevduat</p>
+        <p className="text-xs font-medium text-silik">Aktif mevduat</p>
         <div className="flex items-center gap-3">
           <span className="sayi font-display text-3xl font-semibold leading-none">{v.aktifSayisi}<span className="text-lg text-soluk">/{v.aktifSiniri}</span></span>
           <div className="flex gap-1" aria-hidden>

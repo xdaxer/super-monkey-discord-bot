@@ -149,8 +149,12 @@ export function etkinlikCarpani(db, guildId, tur, simdi = Date.now()) {
  * indirimden etkilenir; indirim aşağı yuvarlanır.
  * @returns {{fiyat: number|null, eski: number|null, indirimli: boolean}}
  */
+/** Etkinlik yarışmasında (sanal sunucu `<guild>:yarisma`, lib/yarisma.js) kasa fiyatı çarpanı. */
+export const YARISMA_KASA_CARPANI = 1.2;
+
 export function etkinlikFiyati(db, guildId, esya, simdi = Date.now()) {
-  const eski = esya.fiyat;
+  const yarisma = String(guildId).endsWith(':yarisma');
+  const eski = yarisma && esya.fiyat !== null && esya.tur === 'kasa' ? Math.ceil(esya.fiyat * YARISMA_KASA_CARPANI) : esya.fiyat;
   if (eski === null || esya.tur !== 'kasa' || !etkinlikAktifMi(db, guildId, 'kasa-indirim', simdi)) {
     return { fiyat: eski, eski, indirimli: false };
   }

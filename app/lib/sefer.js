@@ -22,7 +22,7 @@ import { adet, kilitliEsya, seferdekiler } from './envanter.js';
 import { kartGetir, kasaVer } from './kasalar.js';
 import { borcaKes } from './kredi.js';
 import {
-  maymunBilgisi, maymunMu, seviyeHesapla, xpVer,
+  maymunBilgisi, maymunBirimi, maymunMu, seviyeHesapla, xpVer,
 } from './maymun.js';
 import { carpanUygula, prestijCarpani } from './prestij-carpan.js';
 import { kullaniciGetir } from './seviye.js';
@@ -70,7 +70,9 @@ export function sonrakiSlotSeviyesi(seviye) {
 
 /** Maymunun (maymunBilgisi) bu seferden getireceği taban muz, XP ve süre. */
 export function seferTahmini(bilgi, sefer) {
-  const nadirlik = (NADIRLIK_KATSAYISI[bilgi.kart.nadirlik] ?? 1) * (bilgi.kart.parlak ? PARLAK_KATSAYISI : 1);
+  // Paragon kaynak kartının nadirlik katsayısını alır; bonusu etki.kazanc'ta (lib/paragon.js).
+  const nadirlik = (NADIRLIK_KATSAYISI[bilgi.kart.temelNadirlik ?? bilgi.kart.nadirlik] ?? 1)
+    * (bilgi.kart.parlak ? PARLAK_KATSAYISI : 1);
   const muz = Math.round(SEFER_SAATLIK * sefer.saat * sefer.verim * nadirlik
     * (1 + SEVIYE_ARTISI * (bilgi.seviye - 1)) * (1 + bilgi.etki.kazanc));
   return {
@@ -109,7 +111,8 @@ export function hazirSeferSayisi(db, guildId, kullaniciId, simdi = Date.now()) {
 /** Kartın sefere gidebilecek (çalışmaya ve sefere kilitli olmayan) kopya sayısı. */
 export function sefereHazirAdet(db, guildId, kullaniciId, kimlik) {
   const calisan = kilitliEsya(db, guildId, kullaniciId) === kimlik ? 1 : 0;
-  return adet(db, guildId, kullaniciId, kimlik) - calisan - (seferdekiler(db, guildId, kullaniciId)[kimlik] ?? 0);
+  // Paragon tek maymundur: derecesi kaç olursa olsun aynı anda tek işte.
+  return maymunBirimi(db, guildId, kullaniciId, kimlik) - calisan - (seferdekiler(db, guildId, kullaniciId)[kimlik] ?? 0);
 }
 
 /**

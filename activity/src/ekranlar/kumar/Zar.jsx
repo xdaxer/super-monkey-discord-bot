@@ -81,7 +81,7 @@ export default function ZarOyunu({ ctx }) {
 
   const taraf = (ad, ofset, toplamDeger, kazanan) => (
     <div className={cn('flex flex-1 flex-col items-center gap-4 rounded-2xl border px-3 py-5 transition-colors', kazanan ? 'border-muz/50 bg-muz/[0.07]' : 'border-white/10 bg-black/15')}>
-      <span className="text-xs font-medium uppercase tracking-wider text-metin/60">{ad}</span>
+      <span className="text-xs font-medium text-metin/60">{ad}</span>
       <div className="flex gap-3">
         {[0, 1].map((k) => <Zar key={k} deger={yuzler[ofset + k]} donuyor={!durmus[ofset + k]} indi={indi === ofset + k} />)}
       </div>
@@ -94,7 +94,7 @@ export default function ZarOyunu({ ctx }) {
       <Masa>
         <div className="flex items-stretch gap-3 p-4 sm:gap-5 sm:p-6">
           {taraf('Sen', 0, sen, bitti && sen > kasa)}
-          <div className="grid place-items-center text-xs font-medium uppercase tracking-wider text-metin/40">vs</div>
+          <div className="grid place-items-center text-xs font-medium text-metin/40">vs</div>
           {taraf('Kasa', 2, kasa, bitti && kasa > sen)}
         </div>
       </Masa>

@@ -68,7 +68,7 @@ export default function Ekran({ secenek }) {
         <Button tur="hayalet" boyut="sm" onClick={lobiyeDon} className="-ml-2 gap-1 px-2 text-muz hover:text-muz-acik [&_svg]:size-5"><ChevronLeft />Lobi</Button>
         <div className="flex items-center gap-2.5">
           <Ikon className="size-6 text-muz" />
-          <h1 className="text-2xl font-bold leading-none sm:text-[28px]">{tanim.ad}</h1>
+          <h1 className="text-2xl font-semibold leading-none sm:text-[28px]">{tanim.ad}</h1>
         </div>
       </div>
       <Suspense fallback={<OyunYukleniyor />}>

@@ -46,6 +46,13 @@ export function profilGomusu(veri, { gorunenAd, avatarUrl = null, emoji = () => 
           ? veri.enDegerliKartlar.map((k) => `${emoji(kartGetir(k.kimlik))}${k.adet > 1 ? `×${k.adet}` : ''}`).join(' ')
           : '_henüz yok_',
       },
+      ...(veri.vitrin?.kartlar.length || veri.vitrin?.basarimlar.length ? [{
+        name: 'Vitrin',
+        value: [
+          veri.vitrin.kartlar.map((k) => emoji(kartGetir(k.kimlik))).join(' '),
+          veri.vitrin.basarimlar.map((x) => `**${x.ad}**`).join(' · '),
+        ].filter(Boolean).join('\n'),
+      }] : []),
       {
         name: `Rozetler (${veri.rozetler.length})`,
         value: veri.rozetler.length > 0

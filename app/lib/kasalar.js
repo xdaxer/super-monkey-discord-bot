@@ -24,8 +24,16 @@ export const NADIRLIKLER = {
   destansi: { ad: 'Destansı', renk: 0x9b59b6, simge: '🟣', deger: 6_000, tepki: 'btd_cool' },
   efsanevi: { ad: 'Efsanevi', renk: 0xf1c40f, simge: '🟡', deger: 25_000, tepki: 'btd_shock' },
   mitik: { ad: 'Mitik', renk: 0xe74c3c, simge: '🔴', deger: 100_000, tepki: 'btd_love' },
+  // Kasadan çıkmaz: aynı kartın PARAGON_ADEDI normal kopyası birleşince o kartın
+  // Paragon sürümü olur (lib/birlestirme.js). Değeri kartın kendi değerinden gelir.
+  paragon: { ad: 'Paragon', renk: 0x22d3ee, simge: '💠', deger: null, tepki: 'btd_love' },
 };
-export const NADIRLIK_SIRASI = Object.keys(NADIRLIKLER);
+/** Paragon nadirliğinin kimliği. */
+export const PARAGON = 'paragon';
+/** Kasadan çıkan nadirlikler, düşükten yükseğe (Paragon hariç). */
+export const NADIRLIK_SIRASI = Object.keys(NADIRLIKLER).filter((n) => n !== PARAGON);
+/** Bütün kart nadirlikleri: kasa nadirlikleri + Paragon (katalog ve listeler). */
+export const KART_NADIRLIKLERI = [...NADIRLIK_SIRASI, PARAGON];
 
 /** [emoji adı (btd_ öneksiz), kart adı] — emojiler sunucudaki BTD emojileri. */
 const KART_LISTESI = {
@@ -72,6 +80,18 @@ export const PARLAK_CARPANI = 5;
 /** Normal kartın parlak sürümünün envanter kimliği (`parlak:kart-quincy`). */
 export const parlakKimlik = (kimlik) => `${PARLAK_ONEK}${kimlik}`;
 
+/**
+ * Paragon kart: aynı kartın PARAGON_ADEDI normal kopyası birleşince çıkar,
+ * kasadan çıkmaz. Değeri harcanan kopyaların toplamıdır (birleştirme muz
+ * yaratmaz, kaybettirmez); nadirliği `paragon`, kaynak kartın nadirliği
+ * `temelNadirlik`'te.
+ */
+export const PARAGON_ONEK = 'paragon:';
+export const PARAGON_ADEDI = 3;
+
+/** Normal kartın Paragon sürümünün envanter kimliği (`paragon:kart-quincy`). */
+export const paragonKimlik = (kimlik) => `${PARAGON_ONEK}${kimlik}`;
+
 const KART_HARITASI = new Map(KARTLAR.map((k) => [k.kimlik, k]));
 
 /**
@@ -84,21 +104,52 @@ const PARLAK_HARITASI = new Map(KARTLAR.map((k) => [parlakKimlik(k.kimlik), {
   ...k, kimlik: parlakKimlik(k.kimlik), temelKimlik: k.kimlik, ad: `✨ ${k.ad}`, temelAd: k.ad, parlak: true,
 }]));
 
+const PARAGON_HARITASI = new Map(KARTLAR.map((k) => [paragonKimlik(k.kimlik), {
+  ...k,
+  kimlik: paragonKimlik(k.kimlik),
+  temelKimlik: k.kimlik,
+  ad: `Paragon ${k.ad}`,
+  temelAd: k.ad,
+  nadirlik: PARAGON,
+  temelNadirlik: k.nadirlik,
+  yedek: NADIRLIKLER[PARAGON].simge,
+  paragon: true,
+}]));
+
 export function kartGetir(kimlik) {
-  return KART_HARITASI.get(kimlik) ?? PARLAK_HARITASI.get(kimlik) ?? null;
+  return KART_HARITASI.get(kimlik) ?? PARLAK_HARITASI.get(kimlik) ?? PARAGON_HARITASI.get(kimlik) ?? null;
 }
 
 export function kartMi(kimlik) {
-  return KART_HARITASI.has(kimlik) || PARLAK_HARITASI.has(kimlik);
+  return KART_HARITASI.has(kimlik) || PARLAK_HARITASI.has(kimlik) || PARAGON_HARITASI.has(kimlik);
 }
 
 export function parlakMi(kimlik) {
   return PARLAK_HARITASI.has(kimlik);
 }
 
-/** Kartın (normal ya da parlak) tek adetlik satış değeri. */
+export function paragonMi(kimlik) {
+  return PARAGON_HARITASI.has(kimlik);
+}
+
+/**
+ * Kart elden çıkabilir mi (satış, hediye, takas, pazar)? Paragon kalıcıdır:
+ * prestijde silinmez, bu yüzden devredilemez (yoksa prestijden önce muz
+ * Paragon'a çevrilip taşınırdı).
+ */
+export function devredilirKartMi(kimlik) {
+  return kartMi(kimlik) && !paragonMi(kimlik);
+}
+
+/** Kartın (normal, parlak ya da Paragon) tek adetlik satış değeri. */
 export function kartDegeri(kart) {
+  if (kart.paragon) return NADIRLIKLER[kart.temelNadirlik].deger * PARAGON_ADEDI;
   return NADIRLIKLER[kart.nadirlik].deger * (kart.parlak ? PARLAK_CARPANI : 1);
+}
+
+/** Her kartın bütün sürümleri: normal, parlak, Paragon (sıralama ve katalog). */
+export function tumKartSurumleri() {
+  return KARTLAR.flatMap((k) => [k, PARLAK_HARITASI.get(parlakKimlik(k.kimlik)), PARAGON_HARITASI.get(paragonKimlik(k.kimlik))]);
 }
 
 export function kasaMi(kimlik) {
@@ -427,6 +478,7 @@ export function kartSat(db, {
 }) {
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Böyle bir kart yok.' };
+  if (kart.paragon) return { ok: false, sebep: 'Paragon kartlar satılamaz: kalıcıdır, prestijde de korunur.' };
   if (!Number.isSafeInteger(kac) || kac < 1) return { ok: false, sebep: 'Geçersiz adet.' };
 
   return islem(db, () => {
@@ -446,7 +498,7 @@ export function kopyalariSat(db, { guildId, kullaniciId, simdi = Date.now() }) {
     let tutar = 0;
     let adetToplam = 0;
     for (const [kimlik, sahip] of Object.entries(envanter(db, guildId, kullaniciId))) {
-      if (!kartMi(kimlik) || sahip < 2) continue;
+      if (!devredilirKartMi(kimlik) || sahip < 2) continue;
       const satis = kartSat(db, { guildId, kullaniciId, kimlik, adet: sahip - 1, simdi });
       tutar += satis.tutar;
       adetToplam += satis.adet;
@@ -472,7 +524,7 @@ export function toptanOnizleme(sahip, nadirlik = null) {
   let tutar = 0;
   for (const [kimlik, n] of Object.entries(sahip)) {
     const kart = kartGetir(kimlik);
-    if (!kart || n < 1 || (nadirlik && kart.nadirlik !== nadirlik)) continue;
+    if (!kart || kart.paragon || n < 1 || (nadirlik && kart.nadirlik !== nadirlik)) continue;
     adetToplam += n;
     tutar += n * kartDegeri(kart);
   }
@@ -489,7 +541,7 @@ export function toptanSat(db, {
     // Çalışmaya kilitli maymun kopyası satılmaz.
     for (const [kimlik, sahip] of Object.entries(serbestEnvanter(db, guildId, kullaniciId))) {
       const kart = kartGetir(kimlik);
-      if (!kart || sahip < 1 || (nadirlik && kart.nadirlik !== nadirlik)) continue;
+      if (!kart || kart.paragon || sahip < 1 || (nadirlik && kart.nadirlik !== nadirlik)) continue;
       const satis = kartSat(db, { guildId, kullaniciId, kimlik, adet: sahip, simdi });
       tutar += satis.tutar;
       adetToplam += satis.adet;
@@ -507,7 +559,8 @@ export function acilmamisKasalar(db, guildId, kullaniciId) {
 /** Hediye edilebilen eşyalar: kasalar ve kartlar. */
 export function hediyeEdilirMi(kimlik) {
   // Günlük kasa hediye edilemez: yan hesaplarla toplanıp aktarılmasın.
-  return (kasaMi(kimlik) && kimlik !== GUNLUK_KASA) || kartMi(kimlik);
+  // Paragon kalıcıdır, devredilmez.
+  return (kasaMi(kimlik) && kimlik !== GUNLUK_KASA) || devredilirKartMi(kimlik);
 }
 
 /**
@@ -539,9 +592,13 @@ export function hediyeEt(db, {
   });
 }
 
-/** Kartın normal ya da parlak sürümü envanterde var mı (set ve koleksiyon sayımı). */
+/**
+ * Kartın normal, parlak ya da Paragon sürümü envanterde var mı (set ve
+ * koleksiyon sayımı). Paragon kimliği verilirse yalnız Paragon sürümü sayılır.
+ */
 export function kartSahibiMi(sahip, kimlik) {
-  return (sahip[kimlik] ?? 0) > 0 || (sahip[parlakKimlik(kimlik)] ?? 0) > 0;
+  if (paragonMi(kimlik)) return (sahip[kimlik] ?? 0) > 0;
+  return (sahip[kimlik] ?? 0) > 0 || (sahip[parlakKimlik(kimlik)] ?? 0) > 0 || (sahip[paragonKimlik(kimlik)] ?? 0) > 0;
 }
 
 /**
@@ -552,9 +609,13 @@ export function koleksiyon(db, guildId, kullaniciId) {
   const sahip = envanter(db, guildId, kullaniciId);
   const kademeler = NADIRLIK_SIRASI.map((nadirlik) => {
     const kartlar = KARTLAR.filter((k) => k.nadirlik === nadirlik);
-    // Bir kart normal ya da parlak sürümüyle sayılır.
+    // Bir kart normal, parlak ya da Paragon sürümüyle sayılır.
     return { nadirlik, sahip: kartlar.filter((k) => kartSahibiMi(sahip, k.kimlik)).length, toplam: kartlar.length };
   });
+  const farkli = kademeler.reduce((t, k) => t + k.sahip, 0);
+  // Paragon kademesi ayrı bir hedeftir: kaç kartın Paragon sürümü var (farklı sayıma girmez).
+  const paragon = KARTLAR.filter((k) => (sahip[paragonKimlik(k.kimlik)] ?? 0) > 0).length;
+  kademeler.push({ nadirlik: PARAGON, sahip: paragon, toplam: KARTLAR.length });
   let deger = 0;
   let kartSayisi = 0;
   for (const [kimlik, n] of Object.entries(sahip)) {
@@ -563,8 +624,9 @@ export function koleksiyon(db, guildId, kullaniciId) {
     kartSayisi += n;
     deger += n * kartDegeri(kart);
   }
-  const farkli = kademeler.reduce((t, k) => t + k.sahip, 0);
-  return { kademeler, farkli, toplam: KARTLAR.length, kartSayisi, deger };
+  return {
+    kademeler, farkli, toplam: KARTLAR.length, kartSayisi, deger, paragon,
+  };
 }
 
 /** Sonucu tek satır metne çevirir. `emoji(nesne)` eşya/kart emojisini döner. */

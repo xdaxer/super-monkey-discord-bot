@@ -82,7 +82,7 @@ export function Ozet({ v, uyeSec, kartSec }) {
             <div className="grid gap-4 sm:grid-cols-2">
               {[['Satıcılar', v.saticilar], ['Alıcılar', v.alicilar]].map(([ad, liste]) => (
                 <div key={ad} className="min-w-0">
-                  <h4 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-silik">{ad}</h4>
+                  <h4 className="mb-1.5 text-xs font-medium text-silik">{ad}</h4>
                   <ol className="flex flex-col gap-1.5 text-sm">
                     {liste.map((u) => (
                       <li key={u.id} className="flex items-center gap-2">

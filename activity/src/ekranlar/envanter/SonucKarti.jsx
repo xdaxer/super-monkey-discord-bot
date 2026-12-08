@@ -10,6 +10,7 @@ import { cn, tarih } from '@/lib/utils.js';
 
 function ayrinti(s) {
   if (s.tur === 'muz') return s.yerine ? `${s.yerine.ad} zaten sendeydi, yerine muz verildi.` : null;
+  if (s.aciklama) return s.aciklama;
   if (s.tur === 'kart') return s.yeniKart ? null : `${s.adet}. kopya`;
   if (s.tur === 'kasa') return `Envanterinde ${s.adet} tane`;
   if (s.rozet) return `Rozet koleksiyonuna eklendi${s.rozetRolu ? `, rol: ${s.rozetRolu.ad ?? 'rozet rolü'}` : ''}`;
@@ -24,7 +25,7 @@ export function SonucKarti({ s, buyuk = false, gecikme = 0 }) {
   const renk = nadirlikRengi(s.nadirlik);
   const nad = nadirlikBul(s.nadirlik);
   const g = s.tur === 'muz' ? para : s.gorsel;
-  const yuksek = s.nadirlik === 'mitik' || s.nadirlik === 'efsanevi';
+  const yuksek = s.nadirlik === 'mitik' || s.nadirlik === 'efsanevi' || s.nadirlik === 'paragon';
   const metin = ayrinti(s);
   return (
     <motion.div
@@ -56,7 +57,7 @@ export function SonucKarti({ s, buyuk = false, gecikme = 0 }) {
           {s.yeniKart && <Rozet tur="yesil"><Check />YENİ</Rozet>}
           {s.garanti && <Rozet tur="mor"><Target />GARANTİ</Rozet>}
         </div>
-        <Gorsel g={g} boyut={buyuk ? 112 : 56} parlak={s.parlak} />
+        <Gorsel g={g} boyut={buyuk ? 112 : 56} parlak={s.parlak} paragon={s.nadirlik === 'paragon'} />
         <div className={cn('font-display font-semibold leading-tight', buyuk ? 'text-xl' : 'text-sm')}>
           {s.tur === 'muz' ? <Muz miktar={s.miktar} boyut={buyuk ? 22 : 16} className={buyuk ? 'text-xl' : 'text-sm'} /> : s.ad}
         </div>

@@ -469,6 +469,20 @@ satılsa da geri alınmaz. Muz `set-odul` türüyle, kasa eşya defterine yazıl
 | Efsanevi Koleksiyonu | 7 | 20.000 muz + Altın |
 | Mitik Koleksiyonu | 7 | 150.000 muz + 3 Elmas |
 
+**Paragon setleri** (2026-11-06): her temalı setin Paragon karşılığı. Kartlar
+o setin kartlarının Paragon sürümleridir (yalnız Paragon sayılır); set, normal
+setin 3 katı kart ister. Ödül oranı normal setinkine yakın (%23–60).
+
+| Set | Kart | Ödül |
+| --- | ---: | --- |
+| Paragon Temel Kuleler | 10 | 6.000 muz + Demir |
+| Paragon Askeri Kuleler | 7 | 3.000 muz + Demir |
+| Paragon Destek Maymunları | 8 | 9.000 muz + Altın |
+| Paragon Balonlar | 8 | 60.000 muz + 2 Elmas |
+| Paragon Kahramanlar | 17 | 45.000 muz + 2 Altın |
+| Paragon Bosslar | 7 | 90.000 muz + 2 Elmas |
+| Paragon Elit Bosslar | 6 | 300.000 muz + 5 Elmas |
+
 Ödül değeri (muz + kasa mağaza fiyatı) setin kart satış değerinin ~%18–58'i:
 kolay setlerde yüksek, zor setlerde düşük. Bosslar ile Efsanevi Koleksiyonu
 aynı 7 karttır, ikisi ayrı ayrı alınır (Efsanevi'nin oranı bu yüzden düşük).
@@ -638,6 +652,79 @@ değerlisi önce, en çok 13). Kart/rozet görselleri sunucu emojileri; inemeyen
 görsel yerine nadirlik renginde daire. Yanıt ertelenir (`deferReply`); görsel
 üretilemezse aynı bilgiler embed olarak gelir.
 
+**Vitrin** (Activity → Profil, `lib/profil.js`, 2026-12-07): üye envanterinden
+en çok 3 kart ve kazandığı başarımlardan en çok 3 tane seçer; seçtiği sırayla
+görünür. Kart vitrini varsa görseldeki kart alanı "VİTRİN" olur ve yalnız
+seçilen kartları gösterir; başarım vitrini varsa rozet satırı 6 rozete iner,
+sağına başarımlar kademe renginde çizilir. Kaydederken sahiplik denetlenir.
+Kart sonradan satılır ya da elden çıkarsa kayıt silinmez, gösterimde atlanır;
+kart geri gelince yeniden görünür. Başka üyenin profili Activity'de "Üye ara"
+ya da Sıralama'daki satıra tıklayarak açılır; seçenek listesi yalnız kendi
+profilinde gelir.
+
+## Klanlar (Activity → Klan, `lib/klan.js`, 2026-12-07)
+
+Kararlar Abdullah'ın (2026-12-07); sayıların dengesi simülasyonla ayarlandı.
+
+| Kural | Değer |
+| --- | --- |
+| Üye sınırı | 4 |
+| Kurma bedeli | 75.000 muz (cüzdandan) |
+| Ayrılan/atılan üye | 24 saat başka klana giremez |
+| Muz bağışı | kişi başı 7 günde en çok 50.000 muz, hazineye |
+| Kart bağışı | envanterdeki serbest kart klan havuzuna geçer, **geri alınamaz** |
+| Klan çiftliği | en çok 20; fiyat 25.000 × 1,25^adet (hazineden); saatte 400 muz hazineye |
+| Maymun seviyesi | en çok 10; seviye başı atak ve savunma +%2; bedel 4.000 × 2^seviye (hazineden, lider) |
+
+- Katılım: lider davet eder ya da üye istek atar; karşı taraf kabul eder.
+  "Klan arıyorum" listesi liderlere görünür.
+- Lider ayrılırsa liderlik en eski üyeye geçer. Son üye ayrılırsa ya da lider
+  dağıtırsa klan dağılır: maymunlar ve hazine **yok olur**; süren savaş rakibe
+  hükmen gider.
+- Her klana özel kategori (yazı + ses) açılır, izinler üyelere eşitlenir
+  (`servisler/klan.js`); klan dağılınca silinir.
+- Defter: muz bağışı `klan` türü, `oyun = klan-bagis`; ganimet `klan-ganimet`;
+  kart bağışı eşya hareketlerinde `klan-bagis`. Şüpheli tarama bunları görür.
+
+### Klan savaşı (`lib/klan-savas.js`)
+
+- **Açma:** yalnız lider; hazineden 15.000 muz bedel. Hedef kalkansız olmalı ve
+  gücü saldıranın en az %70'i olmalı (güç: en güçlü 8 maymunun atak + savunma
+  toplamı). Savunan klanın bütün üyeleri savaş kanalında etiketlenir ve DM alır.
+- **Hazırlık 2 saat:** her üye havuzdan 2 maymun seçip cephesini (Orman, Liman,
+  Köy) ve sırasını (ön/arka) belirler. Seçmeyenin yerine boştaki en güçlü
+  maymunlar dizilir. Orduda en çok 2 yetenekli (Mitik) maymun olur.
+- **Tur:** taraflar sırayla oynar (önce saldıran), toplam 16 yarım tur (8'er).
+  Sırası gelen tarafın üyeleri etiket + DM alır; süre 2 saat (2026-12-07 Abdullah: 6 saatten düşürüldü), yarısında
+  hatırlatma. Bütün emirler verilince tur hemen çözülür; süre dolarsa emir
+  verilmeyen birimler o turu boş geçer.
+- **Eylemler:** saldır (hedef), savun (savunma ×1,6 rakibin turu boyunca),
+  koru (aynı cephedeki dostun yerine vuruş alır), hazırlan (sonraki saldırı ×2,
+  rakip görür), yetenek. Birimler hıza göre sırayla çözülür; şans yok.
+- **Konum:** ön sırada canlı birim varken arka sıraya vurulamaz. Arka sıra %70
+  hasar alır, %85 hasar verir. Hasar = atak × 60 / (30 + savunma).
+- **Değerler:** nadirlik başına puan 24/25/26/27/28 (Sıradan → Mitik), parlak +1,
+  Paragon +2. Puanın %35–65'i atak, gerisi savunma (karta özgü, sabit). Can =
+  100 + 3 × savunma. Hız 1–20, karta özgü ve nadirlikten bağımsız.
+- **Mitik yetenekleri** (Paragon'unda %50 güçlü): Bloonarius kalkan (dosta +%15
+  can, 3 tur bekleme), Lych can emme (hasarın %25'i), Vortex sersemletme (yarım
+  hasar, hedef bir turunu kaybeder, hazırlığı bozulur; 4 tur), Dreadbloon zırh
+  (ilk vuruşun %80'i emilir), Phayze görünmezlik (vurur, rakibin iki turu boyunca
+  hedef alınamaz, tarafının hazırlıkları gizlenir; 4 tur), Blastapopoulos ısı
+  (turda %25 ısınır, dolunca cephedeki bütün rakiplere %60 hasar, sonra bir tur
+  dinlenir), RGB Balon renk (puanın %62'si ataka ya da savunmaya).
+- **Takviye:** kendi sıranda, tur başına bir; yedekteki maymun düşmemiş bir
+  cepheye girer. Bedel hazineden 3.000 × (takviye sayısı + 1).
+- **Bitiş:** bir cephede tek taraf kalınca cephe onundur; 2 cephe alan kazanır.
+  Tur sınırında boş kalmayan cepheler kalan can oranıyla dağıtılır; eşitlikte
+  toplam can oranı, o da eşitse savunan kazanır.
+- **Sonuç:** saldırı bedeli kazanana gider (saldıran kazanırsa geri alır).
+  Kaybeden hazinesinin %10'u (en çok 100.000) çalınır: yarısı kazanan üyelere
+  eşit dağıtılır, kalanı kazanan hazinesine. Kaybeden kalan hazinesinin %5'ini
+  ayrıca kaybeder. Savunan kaybederse çiftliklerinin %30'u (yukarı yuvarlanır)
+  yıkılır. Kaybeden 24 saat kalkan alır. Puan: kazanan +30, kaybeden −15.
+- Savaş kanalı bitişten 24 saat sonra silinir.
+
 ## Etkinlik modu (`/ekonomi-etkinlik`, yalnız Yönetici)
 
 `baslat tur sure [duyuru_kanali]` · `durum` · `bitir tur`. Süre 10 dakika –
@@ -664,7 +751,7 @@ etkinlikleri listeler ki arzdaki sıçramalar etkinlikle karşılaştırılabils
 Eklenmeden önce tablo tür başına yalnız son etkinliği tuttuğundan eski
 etkinlikler ölçülemiyordu; geçiş o an tablodaki satırları ilk kayıt yaptı.
 
-## Parlak kartlar ve birleştirme
+## Parlak kartlar
 
 **Parlak (✨):** kasadan çıkan her kart %1 ihtimalle parlak gelir; aynı kartın
 parlak sürümü envanterde ayrı eşyadır (`parlak:kart-quincy`) ve **satış değeri
@@ -677,21 +764,64 @@ kapsar. Parlak payı kasa beklenen değerini %4 artırır (0,99 + 0,01 × 5);
 satılabilir beklenen / fiyat: Ahşap %68,0, Demir %70,0, Altın %64,7, Elmas
 %73,9, Günlük Kasa ≈ 329 muz — hepsi fiyatın altında.
 
-**Birleştirme (`/envanter birlestir kart [adet]`):** aynı kartın 5 normal
-kopyası → bir üst nadirlikten rastgele 1 kart (Mitik birleştirilemez; parlak
-birleştirilemez ve birleştirmeden parlak çıkmaz; tek komutta en çok 50).
-"Bütün uygun kopyalar" her karttan 1 bırakıp kalanları 5'li gruplarla tek
-işlemde birleştirir. Defterde `birlestir`.
+## Paragon ve birleştirme (2026-11-06, güç 2026-11-07)
 
-| Birleştirme | 5 kopyanın değeri | Çıkan kart | Oran |
-| --- | ---: | ---: | ---: |
-| Sıradan → Nadir | 2.000 | 1.500 | 1,33 |
-| Nadir → Destansı | 7.500 | 6.000 | 1,25 |
-| Destansı → Efsanevi | 30.000 | 25.000 | 1,20 |
-| Efsanevi → Mitik | 125.000 | 100.000 | 1,25 |
+**Paragon** en üst nadirliktir (💠, renk `#22d3ee`) ve **kasadan çıkmaz**.
+Tek yolu birleştirmedir: **aynı kartın 3 normal kopyası → o kartın Paragon'u**
+(3 × Dart Maymunu → Paragon Dart Maymunu, 3 × Elit Lych → Paragon Elit Lych).
+Her kartın bir Paragon'u var, toplam 63. Eski kural ("5 kopya → bir üst
+nadirlikten rastgele 1 kart") kullanıcı isteğiyle kaldırıldı.
 
-Birleştirmek kopyaları satmaktan biraz kötüdür: muz yaratmaz, fazla kopyayı
-koleksiyon ilerlemesine çevirir.
+**Derece:** elde Paragon varken aynı karttan her 3 kopya **derecesini 1
+artırır** (en çok **100**). Envanterdeki adet derecedir; aynı Paragon'dan ikinci
+kopya olmaz.
+
+- **Komut:** `/envanter birlestir kart [adet]` (tek komutta en çok 50
+  birleştirme), Activity'de kart detayında "Paragon'a birleştir" / "Paragon
+  derecesini artır", Kartlar sekmesinde "Paragon'a birleştir" (bütün uygun
+  kopyalar: her kartın serbest kopyaları 3'lü gruplara bölünür, artan 1–2 kopya
+  kalır). Defterde `birlestir`.
+- **Birleşmeyenler:** parlak ve Paragon kartlar; çalışan ya da seferdeki
+  maymunun kilitli kopyası sayılmaz.
+
+**Kalıcı ve devredilemez (2026-11-07):** Paragon **prestijde silinmez**;
+karşılığında **satılamaz, hediye/takas edilemez, pazara konamaz** (yoksa
+prestijden önce muz Paragon'a çevrilip taşınırdı). Birleştirilen kopyaların satış
+değeri bu yüzden ekonomiden çıkar. Koleksiyon puanında kaynak kartın 3 katı ×
+derece sayılır (boss kart gücü buna göre).
+
+**Paragon maymun:** kule ve kahraman Paragon'ları (balon ve boss Paragon'ları
+değil) `/calis`'te çalışır ve sefere gider.
+
+| Kaynak nadirlik | Direnç oranı | Muz bonusu (derece 1) | Derece başına | Derece 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Sıradan | 2 + 1 | +%10 | +0,1 puan | +%19,9 |
+| Nadir | 3 + 1 | +%15 | +0,2 puan | +%34,8 |
+| Destansı | 5 + 1 | +%25 | +0,3 puan | +%54,7 |
+
+- Bonus çalışma ve sefer muzuna, Kazanç yolunun üstüne eklenir.
+- Direnç eki +3 idi, aynı gün +1'e indi (2026-11-07): direnç enerji maliyetini
+  de düşürdüğü için muz bonusuyla çarpılıyordu; en çok kazanan iki oyuncuda aynı
+  enerjiden ×1,37 muz çıkıyordu, +1 ile ~×1,24.
+- **Deneyim ve yükseltme yolları normal kartla ortaktır:** Paragon Quincy,
+  Quincy'nin seviyesi ve yollarıyla çalışır; ikisinden biri XP kazanınca
+  ortak kayda yazılır.
+- Paragon tek maymundur: derecesi ne olursa olsun aynı anda ya çalışır ya da
+  tek sefere gider.
+
+**Boss hasarı:** her Paragon saldırı hasarını (taban + kart gücü) **+%1**,
+her ek derece **+%0,1** artırır; toplam en çok **+%100**. Bonus beklenen saldırı
+hasarına da girer, yani boss canı Paragonlarla birlikte büyür. Ödül hasara
+oranlandığı için Paragon toplayan daha çok muz alır.
+
+**Setler ve prestij:** normal setler kartın normal, parlak ya da Paragon
+sürümünü sayar; Paragon setleri yalnız Paragon'u. Prestij set ödülü kaydını
+silerken **Paragonların hâlâ tamamladığı setlerin kaydını korur**, yoksa o
+setlerin ödülü her prestijde bedava alınırdı.
+
+- Kod: `lib/kasalar.js` (`paragon:kart-…`, `devredilirKartMi`),
+  `lib/birlestirme.js`, `lib/paragon.js` (güç sayıları), `lib/maymun.js`,
+  `lib/boss.js` (`saldiriGucu`), `lib/prestij.js`.
 
 ## Çalışma ve meslekler (`/calis`)
 
@@ -727,8 +857,9 @@ metni çıkar. Kazanç **çalışma başına**:
 `/calis maymun:<kart>` (Activity: Çalış kartı → maymun) envanterdeki bir
 **maymun kartını** (kule ya da kahraman; balon ve bosslar değil) çalışmaya
 kilitler. Kilitli kopya **satılamaz, hediye/takas edilemez, birleştirilemez**
-(`envanter.esyaDus` kilitli kopyayı düşmez; toptan satış onu atlar). Kart elden
-çıkınca (prestij) kilit kendiliğinden kalkar. Matematik OwO'nun savaş
+(`envanter.esyaDus` kilitli kopyayı düşmez; toptan satış onu atlar). Prestijde
+kilitli maymunun **1 kopyası kalır** (fazla kopyaları silinir; 2026-11-05).
+Kart elden çıkınca kilit kendiliğinden kalkar. Matematik OwO'nun savaş
 istatistikleridir (Discord-OwO-Bot `battle/util/animalUtil.js`,
 `WeaponInterface.resToPercent`):
 
@@ -944,14 +1075,14 @@ duyuru yok). Defterde `piyango` (`karsi_id` = `piyango-<çekiliş ms>`).
 
 ## Başarımlar (`/basarim`)
 
-30 başarım (🥉 bronz 1, 🥈 gümüş 2, 🥇 altın 3 puan; toplam 63), hepsi kancasız:
+33 başarım (🥉 bronz 1, 🥈 gümüş 2, 🥇 altın 3 puan; toplam 64), hepsi kancasız:
 mevcut durumdan ve defterlerden hesaplanır. Kontrol `/basarim`, `/profil` ve
 `/cuzdan` açılınca yapılır; ilk kez sağlanan başarım kaydedilir, ödülü bir kez
 verilir (defterde `basarim`) ve gizli mesajla bildirilir. Geri alınmaz.
 
 | Kategori | Başarımlar (ölçüt → ödül) |
 | --- | --- |
-| Koleksiyon | 15 / 30 / 63 farklı kart → 500 / 3.000 + Ahşap / 30.000 + Elmas · İlk mitik → 5.000 + Demir · Tüm kahramanlar → 4.000 + Demir · 1 / 5 set → 1.000 / 4.000 + Demir |
+| Koleksiyon | 15 / 30 / 63 farklı kart → 500 / 3.000 + Ahşap / 30.000 + Elmas · 1 / 15 / 63 farklı Paragon → 2.000 + Demir / 15.000 + Altın / 75.000 + Elmas · İlk mitik → 5.000 + Demir · Tüm kahramanlar → 4.000 + Demir · 1 / 5 set → 1.000 / 4.000 + Demir |
 | Kasa ve ticaret | 10 / 100 / 500 kasa aç → 500 / 3.000 + Ahşap / 12.000 + Altın · 50 kart sat → 1.000 · 1 / 10 takas → 300 / 2.000 + Ahşap |
 | Servet ve banka | 50 bin / 1M / 10M muz → 1.000 / 10.000 + Altın / 50.000 + Elmas · Mevduat tamamla → 500 · 7 günlük (%100) mevduat → 3.000 + Ahşap |
 | Kumar ve düello | 25 / 100 / 500 kumar (en az 100 muzluk bahis) → 500 / 2.500 + Ahşap / 8.000 + Demir · Tek ödemede 10.000+ → 3.000 + Ahşap · 10 / 50 düello kazan → 2.500 + Ahşap / 10.000 + Demir |
@@ -1064,15 +1195,25 @@ saklanır.
   şoku (±%8–20); **Türkiye saatiyle 00:00–08:00 arası haber çıkmaz.**
   `hisse.kanal` ayarlıysa oraya duyurulur; hisseyi elinde tutanların
   Activity'sinde pencere ve sesle bildirilir ("Boss ve hisse bildirimi").
-- **Emir etkisi:** alım fiyatı yukarı, satım aşağı iter. Log-fiyat değişimi =
-  işlem tutarı / derinlik, tek emirde log-fiyatta en çok ±0,25 (fiyatta
-  +%28 / −%22). 10.000 muzluk emir MUZC'yi ~%5, SMTK'yi ~%1,3 oynatır;
-  50.000 muzluk emir MUZC'de sınıra dayanır. Derinlikler 2026-10-23'te 20 kat
-  azaltıldı (kullanıcı isteği: önceki hâlde ortalama ~6.000 muzluk emir
-  fiyatı %0,15 oynatıyordu). Emir kaymanın ortasından dolar (ortalama
-  fiyat): al-hemen-sat komisyon kadar kaybettirir, etki doğrusal olduğundan
-  emri bölmek de kazandırmaz. Etki o adımın fiyatına yazılır, sonraki adımlar
-  oradan devam eder; ekran önizlemede ortalama dolumu ve fiyat etkisini gösterir.
+- **Emir etkisi:** alım fiyatı yukarı, satım aşağı iter. Fiyat, işlem gören
+  adede bağlı tek bir eğri üzerinde yürür: alınan her hisse 1/fiyat'ı
+  1/derinlik azaltır, satılan artırır (küçük emirde log-fiyat değişimi ≈
+  tutar / derinlik). 10.000 muzluk emir MUZC'yi ~%5, SMTK'yi ~%1,3 oynatır.
+  Emir eğri boyunca dolar (tutar = derinlik × |ln(son / ilk fiyat)|). Eğri
+  yoldan bağımsızdır: emri bölmek, birleştirmek ya da sırasını değiştirmek
+  sonucu değiştirmez; aynı adımda al-sat fiyatı başladığı yere döndürür ve
+  yalnız komisyon kadar kaybettirir. Tavana/tabana dayanan emrin kalanı o
+  sınırdan dolar, fiyat sınırda kalır (emir sahibinin aleyhine). Derinlikler
+  2026-10-23'te 20 kat azaltıldı (kullanıcı isteği: önceki hâlde ortalama
+  ~6.000 muzluk emir fiyatı %0,15 oynatıyordu). Etki o adımın fiyatına
+  yazılır, sonraki adımlar oradan devam eder; ekran önizlemede ortalama dolumu
+  ve fiyat etkisini gösterir.
+  - **2026-11-01 açığı:** önceki modelde log-fiyat değişimi tutar / derinlikti
+    ve tek emirde ±0,25 ile kesiliyordu. Parça parça alım fiyatı her seferinde
+    ayrı iterken tek büyük satış sınırda kesildiği için pompalanmış fiyatın
+    ~%88'inden doluyordu: bir adım içinde parça parça alıp hepsini tek emirde
+    satmak olmayan para basıyordu (örnek: SIML 500 + 8 × 60 adet, ~4,5 dakikada
+    +356.000 muz). Yoldan bağımsız eğri bu döngüyü komisyon kadar zarara çevirir.
 - `/hisse liste`: bütün şirketler **tek resimde borsa panosu** (şirket
   emojisi, fiyat, 24 sa değişim, 12 saatlik mini grafik; görsel
   üretilemezse yazılı liste). `/hisse grafik sembol`: 12 saatlik büyük
@@ -1114,29 +1255,44 @@ Her **Cumartesi 20:00 TR** `boss.kanal` kanalına bir BTD bossu çıkar
 Kanal ayarlı değilse boss çıkmaz. Boss 48 saat kalır; bot kapalıyken kaçan
 çıkış 12 saat içinde açılışta telafi edilir.
 
-- Can: `max(3.000, beklenen katılımcı × 600)` × boss çarpanı (1,0–1,5) × Elit
-  1,6. Beklenen katılımcı = son 3 sonuçlanmış bossun ortalama katılımcısı
-  (hiç boss yoksa son 7 günde ekonomi hareketi olan üyenin %30'u), en az 5;
-  `boss_savaslari.beklenen`'e yazılır.
+- Can: `max(3.000, beklenen katılımcı × 4 × beklenen saldırı hasarı)` × boss
+  çarpanı (1,0–1,5) × Elit 1,6. Beklenen katılımcı = son 3 sonuçlanmış bossun
+  ortalama katılımcısı (hiç boss yoksa son 7 günde ekonomi hareketi olan üyenin
+  %30'u), en az 5; `boss_savaslari.beklenen`'e yazılır. 5'ten az katılımcılı
+  savaş (erken bitirilmiş, test) tahmine girmez. Beklenen saldırı hasarı
+  = (100 + o 3 bossa katılanların **bugünkü** ortalama kart gücü) × 1,1 (kritik
+  payı); katılımcı yoksa aktif üyelerin gücü. `boss_savaslari.saldiri_hasari`'na
+  yazılır ve ödülün ölçeğidir.
 - **Denge (2026-10-22):** ilk iki boss eski formülle (aktif üye × 1.200)
   158.400 / 153.600 canla çıktı; 110 / 80 aktif üyeden yalnız 24 / 27'si
   saldırdı (kişi başı ~2,5 saldırı, ~575 hasar, toplam ~15 bin) ve ikisi de
-  canının %90'ı dururken kaçtı. Yeni formülde katılımcı başına 600–900 can
-  (Elit 960–1.440) düşer; 1 saatlik beklemeyle ortalama katılımcı ~4 saldırı,
-  ~900 hasar yapar: normal boss çoğu hafta yenilir, Elit sıkı katılım ister.
+  canının %90'ı dururken kaçtı. Formül katılımcı başı 600 cana indi.
+- **Denge (2026-11-01):** 600 can ~225'lik saldırıya göreydi; kartlar biriktikçe
+  katılımcıların ortalama kart gücü ~125'ten ~325'e, saldırı başına hasar
+  ~475'e çıktı. Son beş boss 48 saatin 4–25 saatinde öldü (31 Ekim Vortex:
+  18.000 can, 38 saldırı, 3,9 saat). Artık can güçle birlikte ölçeklenir:
+  normal boss katılımcı başı 4–6 ortalama saldırı, Elit 6,4–9,6 ister.
 - Saldırı (⚔️ butonu ya da `/boss saldir`): üye başına **1 saatte bir**. Hasar =
-  (100 + kart gücü) × (0,85–1,15), %10 kritik (2x). Kart gücü en değerli 5
-  kartın nadirliğine göre (10 / 25 / 60 / 120 / 250; parlak 2 kat).
-- Yenilirse katılan herkese **1.000 + 2 × kendi hasarı** muz (2026-10-23;
-  eski hasar payı havuzu, katılımcı × 2.500, az geliyordu). Başkalarının
-  hasarından bağımsızdır; Elit daha çok can = daha çok hasar demektir. Üstüne
-  herkese Ahşap Kasa, ilk 3'e Altın (Elit'te 1.'ye Elmas), son vuruşa +2.500 muz
-  ve Demir Kasa. 48 saatte yenilmezse boss kaçar, katılanlara 300 muz teselli.
-  Boss çıkınca ve sonuçlanınca Activity pencere ve sesle bildirir (katılana
-  kendi ödülü ya da tesellisi; "Boss ve hisse bildirimi").
-- Örnek: ortalama katılımcı (~4 saldırı, ~900 hasar) ~2.800 muz; 48 saatte her
-  saat vuran (~48 saldırı, ~11 bin hasar) ~23 bin. Ödeme tek işlemde, bir kez.
-  Defterde `boss`.
+  (100 + kart gücü) × (0,85–1,15), %10 kritik (2x). Kart gücü
+  **1,1 × √koleksiyon puanı**, en çok 2.500 (2026-11-06'dan beri; önce en
+  değerli 5 farklı kartın nadirliği: 10 / 25 / 60 / 120 / 250, parlak 2 kat).
+  Koleksiyon puanı `/envanter` ve sıralamadakiyle aynı: bütün kartların satış
+  değeri toplamı, kopyalar dahil, parlak 5 kat. Karekök büyük koleksiyonu
+  ezici yapmaz (4 kat puan = 2 kat güç); kartları tek hesapta toplamak toplam
+  hasarı düşürür. 1,1 katsayı eski güç dağılımını korur (o günkü 70
+  katılımcıda ortalama 201 → 177; medyan ~200, en büyük koleksiyon 1.240 →
+  1.238). Ödül saldırı hasarına oranlandığı için toplam boss ödemesi değişmez.
+- Yenilirse katılan herkese **1.000 + 450 × (kendi hasarı / saldırı hasarı)**
+  muz: ortalama güçte bir saldırı 450 muz eder, güçlü kartla vuran daha çok
+  alır. Can güçle artsa da ödeme şişmez (2026-11-01; öncesi 1.000 + 2 × hasar,
+  yani ölçek 225: kaydı olmayan eski savaşlar böyle ödenir). Başkalarının
+  hasarından bağımsızdır; Elit daha çok can = daha çok saldırı = daha çok muz
+  demektir. Üstüne herkese Ahşap Kasa, ilk 3'e Altın (Elit'te 1.'ye Elmas), son
+  vuruşa +2.500 muz ve Demir Kasa. 48 saatte yenilmezse boss kaçar, katılanlara
+  300 muz teselli. Boss çıkınca ve sonuçlanınca Activity pencere ve sesle
+  bildirir (katılana kendi ödülü ya da tesellisi; "Boss ve hisse bildirimi").
+- Örnek: ortalama katılımcı (~4 saldırı) ~2.800 muz; 48 saatte her saat vuran
+  (~48 saldırı) ~23 bin. Ödeme tek işlemde, bir kez. Defterde `boss`.
 - `/boss durum`; Yönetici için `/boss cagir [boss] [elit]` (hemen boss çıkarır).
 
 ## Prestij (`/prestij`)
@@ -1155,8 +1311,10 @@ gösterir; `/prestij yap` **onay butonuyla** (geri dönüşsüz, tek işlem) yap
   kasa/set ödülleri, düello, piyango ve boss etkilenmez.
 - **Ödül kasası:** her prestijde bir kasa — Prestij 1–4 🧰 Demir, 5–9 👑 Altın,
   10 💎 Elmas. Sıfırlamadan sonra verilir (eşya defterinde `prestij`).
-- **Sıfırlananlar:** cüzdan, kartlar (normal + parlak), kasalar, Seri
-  Koruyucu, set ödülü kaydı (setler yeniden kazanılır), dönmemiş seferler.
+- **Sıfırlananlar:** cüzdan, kartlar (normal ve parlak; Paragon korunur; `/calis`'e kilitli
+  maymunun 1 kopyası kalır, fazlası silinir), kasalar, Seri
+  Koruyucu, set ödülü kaydı (setler yeniden kazanılır; Paragonların tamamladığı
+  setler hariç), dönmemiş seferler.
 - **Muza çevrilenler:** maymun çiftlikleri satılır; satış değeri (%70, Muz
   Kurtarma ile %90) ve depodaki muz yeni cüzdana geçer.
 - **Korunanlar:** seviye/XP ve seviye rolleri, rozetler ve rozet rolleri, özel
@@ -1164,7 +1322,9 @@ gösterir; `/prestij yap` **onay butonuyla** (geri dönüşsüz, tek işlem) yap
   **günlük seri ve etkin takviyeler** (XP İksiri, Muz Çiftliği; 2026-10-22'den
   beri, kullanıcı isteğiyle).
 - **Engeller:** aktif mevduat, açık kredi, elde hisse, açık blackjack eli,
-  süren mines oyunu, bekleyen düello, süren XOX — önce kapatılmalı.
+  süren mines oyunu, bekleyen düello, süren XOX, pazarda açık ilan ya da alım
+  isteği — önce kapatılmalı. İlandaki kart ve istekteki muz emanette durduğu
+  için sıfırlamadan kaçardı (2026-11-05).
   Çekilmemiş piyango bileti engel değildir (2026-10-23'ten beri, kullanıcı
   isteğiyle): bilet geçerli kalır, kazanılan ikramiye yeni cüzdana yazılır.
 - **Denge (2026-10-26):** eski kural 100K × (n+1) bedel alıp üstüne cüzdanı,

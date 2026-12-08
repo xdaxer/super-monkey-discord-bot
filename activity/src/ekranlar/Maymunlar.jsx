@@ -80,7 +80,7 @@ function Seferler({ veri, islem, bekliyor }) {
             return (
               <li key={s.id} className="flex items-center gap-3 rounded-xl border border-cizgi bg-yuzey-2 p-2.5">
                 <span className="grid size-11 shrink-0 place-items-center rounded-lg border bg-yuzey-3" style={{ borderColor: nadirlikRengi(s.kart.nadirlik) }}>
-                  <Gorsel g={s.kart.gorsel} boyut={32} parlak={s.kart.parlak} />
+                  <Gorsel g={s.kart.gorsel} boyut={32} parlak={s.kart.parlak} paragon={s.kart.nadirlik === 'paragon'} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-center justify-between gap-2 text-sm">
@@ -118,7 +118,7 @@ function MaymunListesi({ maymunlar, secili, sec }) {
           className={cn('flex items-center gap-3 rounded-xl border p-2.5 text-left transition-[background,border-color,transform] active:scale-[0.99]', secili === m.kimlik ? 'border-muz/50 bg-muz/10' : 'border-cizgi bg-yuzey-2 hover:border-cizgi-guclu')}
         >
           <span className="grid size-11 shrink-0 place-items-center rounded-lg border bg-yuzey-3" style={{ borderColor: nadirlikRengi(m.kart.nadirlik) }}>
-            <Gorsel g={m.kart.gorsel} boyut={32} parlak={m.kart.parlak} />
+            <Gorsel g={m.kart.gorsel} boyut={32} parlak={m.kart.parlak} paragon={m.kart.nadirlik === 'paragon'} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <p className="flex items-center gap-1.5 truncate text-sm font-medium">
@@ -207,7 +207,7 @@ function MaymunDetayi({
       <Kart className={cn('flex flex-col gap-4', sayfada && 'border-0 bg-none p-0 shadow-none')}>
         <div className="flex items-center gap-4">
           <span className="grid size-20 shrink-0 place-items-center rounded-2xl border-2 bg-yuzey-3" style={{ borderColor: nadirlikRengi(m.kart.nadirlik) }}>
-            <Gorsel g={m.kart.gorsel} boyut={60} parlak={m.kart.parlak} />
+            <Gorsel g={m.kart.gorsel} boyut={60} parlak={m.kart.parlak} paragon={m.kart.nadirlik === 'paragon'} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +222,7 @@ function MaymunDetayi({
           </div>
         </div>
         <div>
-          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-silik">Yükseltme yolları</p>
+          <p className="mb-2 text-xs font-medium text-silik">Yükseltme yolları</p>
           <div className="grid gap-2 sm:grid-cols-3">
             {veri.yollar.map((y, i) => (
               <Yol key={y.kimlik} yol={y} durum={m.yolDurumu[i]} bakiye={veri.bakiye} yukselt={() => yukselt(i)} bekliyor={bekliyor} />

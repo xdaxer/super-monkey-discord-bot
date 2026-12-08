@@ -47,7 +47,7 @@ export default function Ekran({ secenek }) {
     let metin;
     if (r.muz) metin = `**${e.ad}**: ${bicim(r.muz.miktar)} muz geri geldi${r.muz.yerine ? ' (zaten sendeydi)' : ''}.`;
     else if (r.tur === 'kasa') metin = `**${adet > 1 ? `${adet} × ` : ''}${e.ad}** envanterine eklendi (artık ${r.sahip} tane).`;
-    else if (r.tur === 'enerji') metin = `**${e.ad}**: enerjin **${Math.floor(r.enerji)}** oldu, çalışmaya devam!`;
+    else if (r.tur === 'enerji') metin = `**${e.ad}**: enerjin **${Math.floor(r.enerji)}** oldu, çalışmaya devam.`;
     else if (r.tur === 'rozet') metin = `**${e.ad}** rozeti koleksiyonunda.${r.rozetRolu ? ` Rol verildi: **${r.rozetRolu.ad ?? 'rozet rolü'}**.` : ''}`;
     else metin = `**${e.ad}** alındı.`;
     alimBildirimi(metin, r.tur === 'kasa');

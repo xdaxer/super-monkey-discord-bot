@@ -11,7 +11,7 @@ import { PermissionFlagsBits } from 'discord.js';
 
 import { OYUN_ADLARI } from '../../lib/akis.js';
 import { kullanimOzeti } from '../../lib/arayuz-sure.js';
-import { AYARLAR, ayarGetir } from '../../lib/ayarlar.js';
+import { AYARLAR, ayarGetir, ayarYaz } from '../../lib/ayarlar.js';
 import { sureAyristir } from '../../lib/bicim.js';
 import { aktifBoss, BOSSLAR, bossCikar, bossGetir, bossGorunumu } from '../../lib/boss.js';
 import { kilitliToplam } from '../../lib/banka.js';
@@ -133,7 +133,7 @@ function uyeBilgisi(b, id) {
 
 /** Duyuru kanalı: `ekonomi.kanallar` ilk kanalı; yoksa null. */
 async function duyuruKanali(b) {
-  const kanalId = ayarGetir(b.db, b.guildId, 'ekonomi.kanallar')?.[0];
+  const kanalId = ayarGetir(b.db, b.anaGuildId ?? b.guildId, 'ekonomi.kanallar')?.[0];
   if (!kanalId) return null;
   const kanal = b.guild?.channels?.cache?.get(kanalId) ?? await b.client?.channels?.fetch?.(kanalId).catch(() => null);
   return kanal ?? null;
@@ -184,11 +184,11 @@ export const rotalar = [
     async calistir(b) {
       const savas = aktifBoss(b.db, b.guildId);
       return {
-        etkinlikler: aktifEtkinlikler(b.db, b.guildId).map((e) => ({
+        etkinlikler: aktifEtkinlikler(b.db, b.modGuildId ?? b.guildId).map((e) => ({
           tur: e.tur, ad: etkinlikAdi(e.tur), etki: ETKINLIKLER[e.tur]?.etki ?? '', bitis: e.bitis, baslatan: uyeOzeti(b.guild, e.baslatan),
         })),
         etkinlikTurleri: ETKINLIK_TURLERI.map((tur) => ({ tur, ad: etkinlikAdi(tur), etki: ETKINLIKLER[tur].etki })),
-        etkinlikGecmisi: etkinlikGecmisi(b.db, b.guildId).map((e) => ({
+        etkinlikGecmisi: etkinlikGecmisi(b.db, b.modGuildId ?? b.guildId).map((e) => ({
           tur: e.tur, ad: etkinlikAdi(e.tur), baslangic: e.baslangic, bitis: e.bitis, erken: e.erken, baslatan: uyeOzeti(b.guild, e.baslatan),
         })),
         hazirSureler: HAZIR_SURELER,
@@ -208,7 +208,7 @@ export const rotalar = [
     yonetici: true,
     async calistir(b) {
       const donem = b.sorgu.get('donem') ?? 'bugun';
-      if (!DONEMLER[donem]) hata('Dönem `bugun`, `7g` ya da `30g` olmalı.');
+      if (donem !== 'tumu' && !DONEMLER[donem]) hata('Dönem `bugun`, `7g`, `30g` ya da `tumu` olmalı.');
       // Varsayılan yöneticiler hariç (×5 gelir üye ekonomisini şişirmesin); `yoneticiler=dahil` hepsini sayar.
       const dahil = b.sorgu.get('yoneticiler') === 'dahil';
       const o = panelOzeti(b.db, b.guildId, donem, Date.now(), { haric: dahil ? [] : yetkiliKimlikler() });
@@ -671,6 +671,28 @@ export const rotalar = [
       if (!Number.isSafeInteger(id)) hata('`id` geçersiz.');
       basarili(promoBitir(b.db, b.guildId, id));
       return { ok: true };
+    },
+  },
+  {
+    // Demo modunun açık olduğu aralık (ms, UTC). Boş/null/0: o uç sınırsız.
+    yontem: 'POST',
+    yol: '/api/yonetim/demo',
+    yonetici: true,
+    sistemsiz: true,
+    calistir(b) {
+      const oku = (ad) => {
+        const ham = b.govde?.[ad];
+        if (ham === null || ham === undefined || ham === '' || ham === 0) return 0;
+        const n = Number(ham);
+        if (!Number.isSafeInteger(n) || n < 0 || n > 4_102_444_800_000) hata(`\`${ad}\` geçerli bir zaman değil.`);
+        return n;
+      };
+      const baslangic = oku('baslangic');
+      const bitis = oku('bitis');
+      if (baslangic > 0 && bitis > 0 && bitis <= baslangic) hata('Bitiş, başlangıçtan sonra olmalı.');
+      ayarYaz(b.db, b.guildId, 'demo.baslangic', baslangic);
+      ayarYaz(b.db, b.guildId, 'demo.bitis', bitis);
+      return { demo: { baslangic, bitis } };
     },
   },
 ];

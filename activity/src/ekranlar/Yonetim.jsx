@@ -1,5 +1,5 @@
 import {
-  BellRing, CalendarClock, ChartNoAxesColumn, ClipboardCheck, Clock, Handshake, Megaphone, ScrollText, Settings2, ShieldBan, ShieldCheck, ShoppingBag, Skull, Store, TicketPercent, Users,
+  BellRing, Trophy, CalendarClock, ChartNoAxesColumn, ClipboardCheck, Clock, Handshake, Megaphone, ScrollText, Settings2, ShieldBan, ShieldCheck, ShoppingBag, Skull, Store, TicketPercent, Users,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -7,6 +7,7 @@ import { EkranBaslik } from '@/components/Bolum.jsx';
 import { HataKutusu, Yukleniyor } from '@/components/Durumlar.jsx';
 import { SekmeIcerik, Sekmeler } from '@/components/ui/sekmeler.jsx';
 import { useApi } from '@/lib/kancalar.js';
+import { useUygulama } from '@/lib/store.js';
 import Bildirimler from './yonetim/Bildirimler.jsx';
 import BossCagir from './yonetim/BossCagir.jsx';
 import Etkinlikler from './yonetim/Etkinlikler.jsx';
@@ -53,18 +54,41 @@ const SEKMELER = [
   { deger: 'sistem', ad: 'Sistem', ikon: Settings2 },
 ];
 
-/** Yönetici paneli: yalnız Discord'da Yönetici izni olanlar görür (sunucu da denetler). */
+/** Etkinlik yarışmasında kapalı olan bölümlerin sekmeleri (app/lib/yarisma.js KAPALI_YOLLAR). */
+const ETKINLIKTE_GIZLI = ['pazar', 'promo', 'magaza'];
+
+/**
+ * Yönetici paneli: yalnız Discord'da Yönetici izni olanlar görür (sunucu da denetler).
+ * Etkinlik modunda ekonomi sekmeleri yarışmayı gösterir (app/lib/yarisma.js
+ * ETKINLIK_YONETIM_YOLLARI); mod değişince panel baştan yüklenir.
+ */
 export default function Ekran({ secenek }) {
-  const [sekme, setSekme] = useState(SEKMELER.some((s) => s.deger === secenek?.sekme) ? secenek.sekme : 'genel');
+  const etkinlik = useUygulama((s) => s.etkinlik);
+  return <Panel key={etkinlik ? 'yarisma' : 'ana'} secenek={secenek} etkinlik={etkinlik} />;
+}
+
+function Panel({ secenek, etkinlik }) {
+  const liste = etkinlik ? SEKMELER.filter((s) => !ETKINLIKTE_GIZLI.includes(s.deger)) : SEKMELER;
+  const [sekme, setSekme] = useState(liste.some((s) => s.deger === secenek?.sekme) ? secenek.sekme : 'genel');
   const { veri, hata, yukleniyor, yenile } = useApi('/api/yonetim');
 
   return (
     <div className="flex flex-col gap-5">
       <EkranBaslik ikon={ShieldCheck} baslik="Yönetim" aciklama="Ekonomiyi izle, üyelere muz ver, etkinlik ve boss başlat." />
+      {etkinlik && (
+        <div className="flex items-start gap-3 rounded-lg border border-muz/40 bg-muz/10 p-3 text-sm">
+          <Trophy className="mt-0.5 size-4 shrink-0 text-muz" />
+          <p className="text-soluk">
+            <strong className="text-metin">Etkinlik modu.</strong>{' '}
+            Genel bakış, Hareketler, Üyeler, Satışlar, Kullanım, Etkinlikler, Grev ve Yoklama yarışma ekonomisini gösterir; muz ver/al yarışma bakiyesine işler.
+            Uzaklaştırma, Boss, Bildirim ve Sistem ana sunucuya uygulanır. Pazar, Promo ve Mağaza yarışmada kapalı olduğu için gizlendi.
+          </p>
+        </div>
+      )}
       {hata && <HataKutusu hata={hata} tekrar={yenile} />}
       {yukleniyor && !veri && <Yukleniyor satir={2} />}
       {veri && (
-        <Sekmeler deger={sekme} degisti={setSekme} liste={SEKMELER}>
+        <Sekmeler deger={sekme} degisti={setSekme} liste={liste}>
           <SekmeIcerik deger="genel"><Genel veri={veri} /></SekmeIcerik>
           <SekmeIcerik deger="hareketler"><Hareketler /></SekmeIcerik>
           <SekmeIcerik deger="uyeler"><Uyeler /></SekmeIcerik>

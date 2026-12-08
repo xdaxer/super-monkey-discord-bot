@@ -49,7 +49,7 @@ export function YoklamaPenceresi({ yoklama, cevapla, bekliyor }) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[900] grid place-items-center bg-zemin/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[900] grid place-items-center bg-zemin/80 p-4"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="yoklama-baslik"
@@ -63,7 +63,7 @@ export function YoklamaPenceresi({ yoklama, cevapla, bekliyor }) {
           <span className="grid size-16 place-items-center rounded-2xl bg-muz/15 text-muz">
             <EmojiIkon btd={kilitli ? 'btd_angry' : 'btd_engineer'} yedek={ClipboardCheck} boyut={48} />
           </span>
-          <h2 id="yoklama-baslik" className="font-display text-2xl font-bold">Ustabaşı yoklaması</h2>
+          <h2 id="yoklama-baslik" className="font-display text-2xl font-semibold">Ustabaşı yoklaması</h2>
           {kilitli ? (
             <p className="text-sm text-soluk">Yanlış maymunu gösterdin, ustabaşı kızdı. Biraz sonra yeniden soracak.</p>
           ) : (

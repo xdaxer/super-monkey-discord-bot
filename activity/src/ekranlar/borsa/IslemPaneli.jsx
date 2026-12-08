@@ -42,11 +42,18 @@ function Form({ yon, sirket, veri, bekleHedef, bekle, yenile }) {
   const komisyon = (t) => Math.ceil((t * veri.komisyonYuzde) / 100);
   const beklemede = bekleHedef > simdi;
 
-  // Emir etkisi (app/lib/hisse.js emirEtkisi ile aynı): büyük emir fiyatı kaydırır, ortalamadan dolar.
+  // Emir etkisi (app/lib/hisse.js emirEtkisi ile aynı): fiyat adede bağlı eğride yürür
+  // (her hisse 1/fiyat'ı 1/derinlik oynatır), emir eğri boyunca dolar; taban/tavana
+  // dayanan kalan o sınırdan dolar.
   const etkiHesapla = (a) => {
-    const b = Math.min(veri.etkiSiniri, (a * fiyat) / sirket.derinlik);
-    const etki = al ? b : -b;
-    return { etki, ortalama: etki === 0 ? fiyat : (fiyat * Math.expm1(etki)) / etki };
+    const d = sirket.derinlik;
+    const ilk = Math.min(sirket.tavan, Math.max(sirket.taban, fiyat));
+    if (!(a > 0)) return { etki: 0, ortalama: ilk };
+    const sinir = al ? sirket.tavan : sirket.taban;
+    const egride = Math.abs(d * (1 / ilk - 1 / sinir));
+    const son = a < egride ? 1 / (1 / ilk + (al ? -a : a) / d) : sinir;
+    const tutar = d * Math.abs(Math.log(son / ilk)) + Math.max(0, a - egride) * sinir;
+    return { etki: Math.log(son / ilk), ortalama: tutar / a };
   };
   const alimToplami = (a) => {
     const brut = Math.round(a * etkiHesapla(a).ortalama);

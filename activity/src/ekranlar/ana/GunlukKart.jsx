@@ -132,9 +132,8 @@ export function GunlukKart({ o, yenile }) {
         <SeriIzi dolu={seriDolu(seri)} />
         <p className="text-xs text-silik">7. günde ödül ikiye katlanır ve Ahşap Kasa gelir.</p>
       </div>
-      <div className="relative mt-auto">
-        <div className="pointer-events-none absolute -inset-1 animate-parla rounded-2xl bg-muz/25 blur-xl" aria-hidden="true" />
-        <Button tur="ana" boyut="lg" tam bekliyor={bekliyor} onClick={al} className="relative h-14 text-base font-semibold">
+      <div className="mt-auto">
+        <Button tur="ana" boyut="lg" tam bekliyor={bekliyor} onClick={al} className="h-14 text-base font-semibold">
           <Gift className="!size-5" />Günlük ödülü al
         </Button>
       </div>

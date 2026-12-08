@@ -19,6 +19,7 @@ import {
 } from './kasalar.js';
 import { kullaniciGetir, seviyeHesapla, sira } from './seviye.js';
 import { kademeBul } from './seviye-rol.js';
+import { vitrin } from './profil.js';
 
 export const GENISLIK = 1000;
 export const YUKSEKLIK = 450;
@@ -26,6 +27,11 @@ export const YUKSEKLIK = 450;
 /** Kartta gösterilen en değerli kart ve rozet sayıları. */
 export const KART_ADEDI = 6;
 export const ROZET_ADEDI = 13;
+/** Başarım vitrini varken rozet satırında kalan rozet sayısı. */
+export const VITRINLI_ROZET_ADEDI = 6;
+const VITRIN_BASARIM_ADEDI = 3;
+/** Başarım kademelerinin rengi (Activity'deki kademe renkleriyle aynı aile). */
+const KADEME_RENGI = { bronz: '#cd7f32', gumus: '#c9ced6', altin: '#ffd33d' };
 
 /** Seviye rolü olmayanlar için vurgu rengi (muz sarısı). */
 const MUZ_SARISI = 0xffd33d;
@@ -84,6 +90,7 @@ export function profilVerisi(db, guildId, kullaniciId) {
       }),
     },
     enDegerliKartlar: enDegerli,
+    vitrin: vitrin(db, guildId, kullaniciId),
     rozetler: rozetler(db, guildId, kullaniciId).reverse().slice(0, ROZET_ADEDI)
       .map((r) => ({ kimlik: r.kimlik, ad: r.ad, emojiAdi: r.emojiAdi })),
   };
@@ -232,10 +239,17 @@ export async function profilKarti({
       }
     };
 
+    // Vitrin seçildiyse kart alanında o kartlar, seçilmediyse en değerliler.
+    const vitrinKartlari = veri.vitrin?.kartlar ?? [];
+    const kartlar = vitrinKartlari.length > 0 ? vitrinKartlari.map((k) => ({ ...k, adet: 1 })) : veri.enDegerliKartlar;
+    const vitrinBasarimlari = veri.vitrin?.basarimlar ?? [];
+    // Başarım vitrini varsa rozet satırı kısalır, sağına başarımlar çizilir.
+    const rozetListesi = vitrinBasarimlari.length > 0 ? veri.rozetler.slice(0, VITRINLI_ROZET_ADEDI) : veri.rozetler;
+
     const [avatar, kartResimleri, rozetResimleri] = await Promise.all([
       yukle(avatarUrl),
-      Promise.all(veri.enDegerliKartlar.map((k) => yukle(emojiUrl(k.emojiAdi)))),
-      Promise.all(veri.rozetler.map((r) => yukle(emojiUrl(r.emojiAdi)))),
+      Promise.all(kartlar.map((k) => yukle(emojiUrl(k.emojiAdi)))),
+      Promise.all(rozetListesi.map((r) => yukle(emojiUrl(r.emojiAdi)))),
     ]);
 
     const yuzey = createCanvas(GENISLIK, YUKSEKLIK);
@@ -390,12 +404,12 @@ export async function profilKarti({
     const kartY = kolY + 4;
     ctx.fillStyle = RENK.soluk;
     ctx.font = yazi(14, true);
-    ctx.fillText('EN DEĞERLİ KARTLAR', kartlarX, kolY - 2);
-    if (veri.enDegerliKartlar.length === 0) {
+    ctx.fillText(vitrinKartlari.length > 0 ? 'VİTRİN' : 'EN DEĞERLİ KARTLAR', kartlarX, kolY - 2);
+    if (kartlar.length === 0) {
       ctx.font = yazi(16);
       ctx.fillText('Henüz kart yok. Kasa açınca burada görünür.', kartlarX, kartY + 46);
     }
-    veri.enDegerliKartlar.forEach((kart, i) => {
+    kartlar.forEach((kart, i) => {
       const kx = kartlarX + i * (kartBoyut + kartAralik);
       const ky = kartY + 8;
       const renk = hex(NADIRLIKLER[kart.nadirlik].renk);
@@ -434,7 +448,7 @@ export async function profilKarti({
       ctx.font = yazi(15);
       ctx.fillText('Henüz rozet yok.', 140, rozetY + 22);
     }
-    veri.rozetler.forEach((r, i) => {
+    rozetListesi.forEach((r, i) => {
       const rx = 140 + i * (rozetBoyut + 8);
       resimCiz(ctx, rozetResimleri[i], rx, rozetY, rozetBoyut, (c) => {
         c.fillStyle = RENK.muz;
@@ -443,6 +457,30 @@ export async function profilKarti({
         c.fill();
       });
     });
+
+    // Vitrin başarımları: rozet satırının sağında, kademe renginde hap.
+    if (vitrinBasarimlari.length > 0) {
+      const bx0 = 140 + VITRINLI_ROZET_ADEDI * (rozetBoyut + 8) + 16;
+      const hapG = (sagKenar - bx0 - 8 * (VITRIN_BASARIM_ADEDI - 1)) / VITRIN_BASARIM_ADEDI;
+      vitrinBasarimlari.forEach((b, i) => {
+        const bx = bx0 + i * (hapG + 8);
+        const renk = KADEME_RENGI[b.kademe] ?? RENK.muz;
+        ctx.fillStyle = RENK.kutu;
+        yuvarlakDikdortgen(ctx, bx, rozetY, hapG, rozetBoyut, rozetBoyut / 2);
+        ctx.fill();
+        ctx.strokeStyle = renk;
+        ctx.lineWidth = 2;
+        yuvarlakDikdortgen(ctx, bx, rozetY, hapG, rozetBoyut, rozetBoyut / 2);
+        ctx.stroke();
+        ctx.fillStyle = renk;
+        ctx.beginPath();
+        ctx.arc(bx + 17, rozetY + rozetBoyut / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = RENK.yazi;
+        ctx.font = yazi(14, true);
+        ctx.fillText(metniKisalt(ctx, b.ad, hapG - 40), bx + 31, rozetY + 22);
+      });
+    }
 
     return await yuzey.encode('png');
   } catch {

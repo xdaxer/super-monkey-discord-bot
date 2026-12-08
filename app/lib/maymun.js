@@ -18,6 +18,7 @@
  * Şans), her biri 5 kademe; bir yol 5'e, ikinci yol en çok 2'ye çıkar, üçüncü
  * kapalı kalır (5-2-0). Her kademe muz ister ve maymunun seviyesine bağlıdır.
  * Yükseltmeler deneyim gibi kart kimliğine yazılır, prestijde korunur.
+ * Paragon maymun (lib/paragon.js) normal kartıyla aynı kaydı kullanır.
  *
  * Sayılar docs/para.md "Çalışma ve meslekler" bölümüyle birebir aynıdır.
  */
@@ -26,7 +27,8 @@ import {
   bakiye, dus, islem, TURLER,
 } from './ekonomi.js';
 import { adet, seferdekiler } from './envanter.js';
-import { kartGetir } from './kasalar.js';
+import { kartGetir, paragonMi } from './kasalar.js';
+import { maymunKazanci, PARAGON_ORAN_EKI } from './paragon.js';
 
 /** Maymun sayılan nadirlikler ve direnç oranları (efsanevi/mitik bosslar maymun değil). */
 export const DIRENC_ORANLARI = Object.freeze({ siradan: 2, nadir: 3, destansi: 5 });
@@ -39,18 +41,39 @@ const BALONLAR = new Set(['kart-white', 'kart-purple', 'kart-zebra', 'kart-lead'
 const R_TABAN = 25;
 const DIRENC_TAVAN = 0.8;
 
-/** Kart çalışabilen bir maymun mu (normal ya da parlak)? */
+/** Maymunluğu belirleyen nadirlik: Paragon'da kaynak kartın nadirliği. */
+const maymunNadirligi = (kart) => (kart.paragon ? kart.temelNadirlik : kart.nadirlik);
+
+/** Kart çalışabilen bir maymun mu (normal, parlak ya da kule/kahraman Paragon'u)? */
 export function maymunMu(kimlik) {
   const kart = kartGetir(kimlik);
-  if (!kart || !(kart.nadirlik in DIRENC_ORANLARI)) return false;
+  if (!kart || !(maymunNadirligi(kart) in DIRENC_ORANLARI)) return false;
   return !BALONLAR.has(kart.temelKimlik ?? kart.kimlik);
 }
 
-/** Kartın direnç oranı; maymun değilse 0. */
+/** Kartın direnç oranı; maymun değilse 0. Parlak +1, Paragon +1. */
 export function direncOrani(kimlik) {
   if (!maymunMu(kimlik)) return 0;
   const kart = kartGetir(kimlik);
-  return DIRENC_ORANLARI[kart.nadirlik] + (kart.parlak ? PARLAK_ORAN_EKI : 0);
+  const ek = kart.parlak ? PARLAK_ORAN_EKI : kart.paragon ? PARAGON_ORAN_EKI : 0;
+  return DIRENC_ORANLARI[maymunNadirligi(kart)] + ek;
+}
+
+/**
+ * Deneyim ve yükseltmelerin yazıldığı kart: Paragon, normal kartıyla ortak
+ * kayıt kullanır (Paragon Quincy, Quincy'nin seviyesi ve yollarıyla gelir).
+ */
+export function deneyimKimligi(kimlik) {
+  return paragonMi(kimlik) ? kartGetir(kimlik).temelKimlik : kimlik;
+}
+
+/**
+ * Kilit hesabında kartın kaç birim olduğu: normal kartta adet; Paragon'da
+ * adet derecedir, Paragon tek maymundur (aynı anda tek işte).
+ */
+export function maymunBirimi(db, guildId, kullaniciId, kimlik) {
+  const n = adet(db, guildId, kullaniciId, kimlik);
+  return paragonMi(kimlik) ? Math.min(n, 1) : n;
 }
 
 /** OwO direnci: 0,8 × R / (100 + R), R = 25 + 2 × seviye × oran. */
@@ -147,13 +170,13 @@ export function yolAciklamasi(yol, kademe) {
 export function yukseltmeOku(db, guildId, kullaniciId, kart) {
   return yukseltmeAyristir(db
     .prepare('SELECT yukseltme FROM maymun_deneyim WHERE guild_id = ? AND kullanici_id = ? AND kart = ?')
-    .get(String(guildId), String(kullaniciId), kart)?.yukseltme);
+    .get(String(guildId), String(kullaniciId), deneyimKimligi(kart))?.yukseltme);
 }
 
 export function maymunXp(db, guildId, kullaniciId, kart) {
   return db
     .prepare('SELECT xp FROM maymun_deneyim WHERE guild_id = ? AND kullanici_id = ? AND kart = ?')
-    .get(String(guildId), String(kullaniciId), kart)?.xp ?? 0;
+    .get(String(guildId), String(kullaniciId), deneyimKimligi(kart))?.xp ?? 0;
 }
 
 /** Maymuna XP ekler; yeni toplamı döner. Çağıran işlem içinde olmalı. */
@@ -161,7 +184,7 @@ export function xpVer(db, guildId, kullaniciId, kart, miktar = 1) {
   db.prepare(
     `INSERT INTO maymun_deneyim (guild_id, kullanici_id, kart, xp) VALUES (?, ?, ?, ?)
      ON CONFLICT(guild_id, kullanici_id, kart) DO UPDATE SET xp = maymun_deneyim.xp + excluded.xp`,
-  ).run(String(guildId), String(kullaniciId), kart, miktar);
+  ).run(String(guildId), String(kullaniciId), deneyimKimligi(kart), miktar);
   return maymunXp(db, guildId, kullaniciId, kart);
 }
 
@@ -172,8 +195,13 @@ export function maymunBilgisi(db, guildId, kullaniciId, kimlik) {
   const lvl = seviyeHesapla(xp);
   const oran = direncOrani(kimlik);
   const yollar = yukseltmeOku(db, guildId, kullaniciId, kimlik);
+  const etki = yukseltmeEtkisi(yollar);
+  // Paragon maymun: derecesine göre çalışma/sefer muzu bonusu, yükseltme kazancına eklenir.
+  const derece = kart?.paragon ? adet(db, guildId, kullaniciId, kimlik) : 0;
+  const paragonKazanc = kart?.paragon && maymunMu(kimlik) ? maymunKazanci(kart, derece) : 0;
+  etki.kazanc += paragonKazanc;
   return {
-    kart, xp, ...lvl, oran, direnc: direnc(lvl.seviye, oran), yollar, etki: yukseltmeEtkisi(yollar),
+    kart, xp, ...lvl, oran, direnc: direnc(lvl.seviye, oran), yollar, etki, derece, paragonKazanc,
   };
 }
 
@@ -200,7 +228,7 @@ export function calisanMaymun(db, guildId, kullaniciId) {
     .get(String(guildId), String(kullaniciId))?.maymun ?? null;
   if (!kimlik) return MAYMUNSUZ;
   const seferde = seferdekiler(db, guildId, kullaniciId)[kimlik] ?? 0;
-  if (!maymunMu(kimlik) || adet(db, guildId, kullaniciId, kimlik) - seferde < 1) {
+  if (!maymunMu(kimlik) || maymunBirimi(db, guildId, kullaniciId, kimlik) - seferde < 1) {
     db.prepare('UPDATE calismalar SET maymun = NULL WHERE guild_id = ? AND kullanici_id = ?').run(String(guildId), String(kullaniciId));
     return MAYMUNSUZ;
   }
@@ -216,7 +244,7 @@ export function maymunKilitle(db, { guildId, kullaniciId, kimlik }) {
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Böyle bir kart yok.' };
   if (!maymunMu(kimlik)) return { ok: false, sebep: `**${kart.ad}** çalışamaz: yalnız kuleler ve kahramanlar (maymunlar) çalışır.` };
-  const sahip = adet(db, guildId, kullaniciId, kimlik);
+  const sahip = maymunBirimi(db, guildId, kullaniciId, kimlik);
   if (sahip < 1) return { ok: false, sebep: `Envanterinde **${kart.ad}** yok.` };
   if (sahip - (seferdekiler(db, guildId, kullaniciId)[kimlik] ?? 0) < 1) {
     return { ok: false, sebep: `**${kart.ad}** seferde; dönmesini bekle ya da \`/maymun geri\` ile geri çağır.` };
@@ -277,7 +305,7 @@ export function maymunYukselt(db, {
     db.prepare(
       `INSERT INTO maymun_deneyim (guild_id, kullanici_id, kart, xp, yukseltme) VALUES (?, ?, ?, 0, ?)
        ON CONFLICT(guild_id, kullanici_id, kart) DO UPDATE SET yukseltme = excluded.yukseltme`,
-    ).run(String(guildId), String(kullaniciId), kimlik, yollar.join('-'));
+    ).run(String(guildId), String(kullaniciId), deneyimKimligi(kimlik), yollar.join('-'));
     return {
       ok: true,
       maymun: maymunBilgisi(db, guildId, kullaniciId, kimlik),

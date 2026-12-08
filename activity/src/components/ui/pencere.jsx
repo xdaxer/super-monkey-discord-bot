@@ -69,7 +69,7 @@ export function Pencere({
   return (
     <Dialog.Root open={acik} onOpenChange={degisti}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-[2px] data-[state=closed]:animate-solukla data-[state=open]:animate-belir" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70-[2px] data-[state=closed]:animate-solukla data-[state=open]:animate-belir" />
         <Dialog.Content
           ref={icerik}
           className={cn(

@@ -4,17 +4,18 @@
  *
  * Sayılar docs/para.md "Boss savaşı" bölümüyle birebir aynıdır.
  *
- * Can, gerçekten saldıranlara göre ölçeklenir (2026-10-22 dengesi): ilk iki
- * boss "7 günde ekonomi hareketi olan üye" (110 / 80) üzerinden ~155 bin canla
- * çıktı, ama yalnız 24–27 kişi saldırdı (kişi başı ~2,5 saldırı, ~575 hasar) ve
- * ikisi de canının %90'ı dururken kaçtı. Artık can = beklenen katılımcı
- * (son 3 bossun ortalama katılımcısı) × KISI_CAN × boss ve Elit çarpanı.
+ * Can, gerçekten saldıranlara ve onların gücüne göre ölçeklenir: can =
+ * beklenen katılımcı (son 3 bossun ortalaması) × KISI_SALDIRI × beklenen
+ * saldırı hasarı × boss ve Elit çarpanı (2026-11-01 dengesi). Eski sabit
+ * "katılımcı başı 600 can" ~225'lik saldırıya göreydi; kartlar biriktikçe
+ * saldırı ~475'e çıktı ve bosslar 4–25 saatte (kişi başı ~2 saldırıda) öldü.
  *
  * Para akışı: boss ödülü ve teselli YOKTAN basılan muzdur (`boss` türü,
  * ekonomi panelinde "basılan"). Yenilince her katılımcı KATILIM_MUZ +
- * HASAR_MUZ × kendi hasarını alır (2026-10-23; eski hasar payı havuzu az
- * geliyordu): ortalama ~900 hasarlık katılımcı ~2.800, 48 saat her saat vuran
- * ~23 bin. Kişi başı ödeme başkalarının hasarına bağlı değildir. Kasalar ve son
+ * SALDIRI_MUZ × (hasarı / bossun beklenen saldırı hasarı) alır: ortalama güçte
+ * bir saldırı SALDIRI_MUZ eder, güçlü kart daha çok. Böylece can güçle artsa da
+ * ödeme şişmez: ~4 saldırılık katılımcı ~2.800, 48 saat her saat vuran ~23 bin.
+ * Kişi başı ödeme başkalarının hasarına bağlı değildir. Kasalar ve son
  * vuruş bunun üstüne küçük, tek seferlik eklerdir (top 3 + son vuruş yalnız 4 kişi).
  *
  * Ödeme tek işlemde ve bir kez: boss satırı koşullu UPDATE ile
@@ -23,6 +24,7 @@
 
 import { haftaBaslangici } from './siralamalar.js';
 import { kartDegeri, kartGetir, kasaVer } from './kasalar.js';
+import { bossBonusuYuzde } from './paragon.js';
 import { envanter } from './envanter.js';
 import {
   ekle, islem, TURLER,
@@ -44,12 +46,12 @@ export const SALDIRI_BEKLEME_MS = 1 * SAAT;
 export const AKTIF_GUN = 7;
 
 /**
- * Can: beklenen katılımcı × KISI_CAN, en az MIN_CAN (boss ve Elit çarpanıyla).
- * Bir katılımcı 1 saatlik beklemeyle ortalama ~4 saldırı, ~900 hasar yapar:
- * normal boss (katılımcı başı 600–900 can) çoğu hafta yenilir, Elit
- * (960–1.440) ancak sıkı katılımla.
+ * Can: beklenen katılımcı × KISI_SALDIRI × beklenen saldırı hasarı, en az
+ * MIN_CAN (boss ve Elit çarpanıyla). Katılımcılar dolu bir günde kişi başı
+ * ~4 saldırı yapıyor: normal boss (4–6 saldırılık can) çoğu hafta yenilir,
+ * Elit (6,4–9,6) ancak sıkı katılımla.
  */
-export const KISI_CAN = 600;
+export const KISI_SALDIRI = 4;
 export const MIN_CAN = 3_000;
 /** Beklenen katılımcı: son BAKILAN_BOSS bossun ortalaması; hiç boss yoksa aktif üyenin bu oranı. */
 export const BAKILAN_BOSS = 3;
@@ -65,16 +67,27 @@ export const HASAR_TABAN = 100;
 export const HASAR_SAPMA = 0.15;
 export const KRITIK_SANS = 0.1;
 export const KRITIK_CARPANI = 2;
-export const GUC_KART_SAYISI = 5;
-/** Kart gücü (nadirlik başına); parlak kart 2 kat. */
-export const KART_GUCU = Object.freeze({
-  siradan: 10, nadir: 25, destansi: 60, efsanevi: 120, mitik: 250,
-});
-export const PARLAK_GUC_CARPANI = 2;
+/**
+ * Kart gücü koleksiyon puanından (kartların toplam satış değeri, kopyalar ve
+ * parlaklar dahil; /envanter ve sıralamadaki puanla aynı): GUC_KATSAYI × √puan,
+ * en çok GUC_TAVAN. Karekök büyük koleksiyonu ezici yapmaz (4 kat puan = 2 kat
+ * güç) ve kartları tek hesapta toplamayı kârsız kılar. 2026-11-06 dengesi:
+ * 1,1 katsayı eski "en değerli 5 kart" gücünün dağılımını korur (medyan ~200,
+ * 1,27M puanlı en büyük koleksiyon ~1.240); 2.500 eski formülün tavanıydı.
+ * Ödül ölçeği beklenen saldırı hasarıyla oranlandığı için toplam boss ödemesi
+ * değişmez.
+ */
+export const GUC_KATSAYI = 1.1;
+export const GUC_TAVAN = 2_500;
 
-/** Yenilme ödülü: katılan herkese KATILIM_MUZ + HASAR_MUZ × hasar, üstüne kasalar. */
+/**
+ * Yenilme ödülü: katılan herkese KATILIM_MUZ + SALDIRI_MUZ × hasar / saldırı
+ * hasarı, üstüne kasalar. Saldırı hasarı kaydı olmayan (2026-11-01 öncesi)
+ * savaşlar ESKI_SALDIRI_HASARI ile ödenir: 450 / 225 = eski "2 × hasar".
+ */
 export const KATILIM_MUZ = 1_000;
-export const HASAR_MUZ = 2;
+export const SALDIRI_MUZ = 450;
+export const ESKI_SALDIRI_HASARI = 225;
 export const KATILIM_KASASI = 'kasa-ahsap';
 /** Sıralama (1., 2., 3.) kasası; Elit'te 1. Elmas olur. */
 export const SIRA_KASALARI = Object.freeze(['kasa-altin', 'kasa-altin', 'kasa-altin']);
@@ -137,48 +150,90 @@ export function aktifUyeSayisi(db, guildId, simdi = Date.now()) {
 }
 
 /**
- * Beklenen katılımcı: son `BAKILAN_BOSS` sonuçlanmış bossun ortalama
- * katılımcısı (yuvarlanmış); hiç boss yoksa aktif üyenin `ILK_KATILIM_ORANI`'ı.
- * En az `MIN_KATILIMCI`.
+ * Tahmine bakılan savaşlar: son `BAKILAN_BOSS` sonuçlanmış boss. En az
+ * `MIN_KATILIMCI` katılımcısı olmayan (erken bitirilmiş, test) savaş sayılmaz;
+ * yoksa tek bir yarım savaş sonraki haftaların canını düşürür.
  */
-export function beklenenKatilimci(db, guildId, simdi = Date.now()) {
-  const sayilar = db
+function bakilanSavaslar(db, guildId) {
+  return db
     .prepare(
-      `SELECT (SELECT COUNT(*) FROM boss_hasarlari h WHERE h.savas_id = s.id) AS n
-         FROM boss_savaslari s WHERE s.guild_id = ? AND s.durum != ?
+      `SELECT s.id, (SELECT COUNT(*) FROM boss_hasarlari h WHERE h.savas_id = s.id) AS n
+         FROM boss_savaslari s WHERE s.guild_id = ? AND s.durum != ? AND n >= ?
         ORDER BY s.id DESC LIMIT ?`,
     )
-    .all(String(guildId), DURUMLAR.aktif, BAKILAN_BOSS)
-    .map((s) => Number(s.n));
+    .all(String(guildId), DURUMLAR.aktif, MIN_KATILIMCI, BAKILAN_BOSS);
+}
+
+/**
+ * Beklenen katılımcı: bakılan savaşların ortalama katılımcısı (yuvarlanmış);
+ * hiç savaş yoksa aktif üyenin `ILK_KATILIM_ORANI`'ı. En az `MIN_KATILIMCI`.
+ */
+export function beklenenKatilimci(db, guildId, simdi = Date.now()) {
+  const sayilar = bakilanSavaslar(db, guildId).map((s) => Number(s.n));
   const tahmin = sayilar.length > 0
     ? sayilar.reduce((t, n) => t + n, 0) / sayilar.length
     : aktifUyeSayisi(db, guildId, simdi) * ILK_KATILIM_ORANI;
   return Math.max(MIN_KATILIMCI, Math.round(tahmin));
 }
 
-/** Beklenen katılımcıya, bossa ve Elit'e göre can. */
-export function canHesapla(beklenen, kimlik, elit) {
+/** Kart gücü `guc` olan bir saldırının ortalama hasarı (sapma ortalaması 1, kritik payı dahil). */
+export function ortalamaSaldiri(guc) {
+  return Math.round((HASAR_TABAN + guc) * (1 + KRITIK_SANS * (KRITIK_CARPANI - 1)));
+}
+
+/**
+ * Beklenen saldırı hasarı: bakılan savaşlara katılanların
+ * BUGÜNKÜ kart gücü ortalamasıyla (kartlar haftadan haftaya artıyor). Hiç
+ * katılımcı yoksa son `AKTIF_GUN` günde ekonomi hareketi olan üyelerin gücü.
+ */
+export function beklenenSaldiriHasari(db, guildId, simdi = Date.now()) {
+  const savaslar = bakilanSavaslar(db, guildId).map((s) => s.id);
+  let kisiler = savaslar.length === 0 ? [] : db
+    .prepare(`SELECT DISTINCT kullanici_id AS k FROM boss_hasarlari WHERE savas_id IN (${savaslar.map(() => '?').join(',')})`)
+    .all(...savaslar)
+    .map((r) => r.k);
+  if (kisiler.length === 0) {
+    kisiler = db
+      .prepare('SELECT DISTINCT kullanici_id AS k FROM ekonomi_hareketleri WHERE guild_id = ? AND zaman > ?')
+      .all(String(guildId), simdi - AKTIF_GUN * GUN)
+      .map((r) => r.k);
+  }
+  const guclar = kisiler.map((k) => saldiriGucu(envanter(db, guildId, k)));
+  const ort = guclar.length > 0 ? guclar.reduce((t, g) => t + g, 0) / guclar.length : 0;
+  return ortalamaSaldiri(ort);
+}
+
+/** Beklenen katılımcıya, saldırı hasarına, bossa ve Elit'e göre can. */
+export function canHesapla(beklenen, saldiriHasari, kimlik, elit) {
   const b = bossGetir(kimlik);
-  const taban = Math.max(MIN_CAN, beklenen * KISI_CAN);
+  const taban = Math.max(MIN_CAN, beklenen * KISI_SALDIRI * saldiriHasari);
   return Math.round(taban * b.can * (elit ? ELIT_CAN_CARPANI : 1));
 }
 
-/** Envanterdeki en değerli `GUC_KART_SAYISI` farklı kartın güç toplamı. */
-export function kartGucu(sahip) {
-  const guclar = [];
+/** Koleksiyon puanı: envanterdeki kartların toplam değeri (kopyalar dahil, parlak 5 kat). */
+export function koleksiyonPuani(sahip) {
+  let puan = 0;
   for (const [kimlik, n] of Object.entries(sahip)) {
     if (!(n > 0)) continue;
     const kart = kartGetir(kimlik);
-    if (!kart) continue;
-    guclar.push({
-      deger: kartDegeri(kart),
-      guc: KART_GUCU[kart.nadirlik] * (kart.parlak ? PARLAK_GUC_CARPANI : 1),
-    });
+    if (kart) puan += n * kartDegeri(kart);
   }
-  return guclar
-    .sort((a, b) => b.deger - a.deger)
-    .slice(0, GUC_KART_SAYISI)
-    .reduce((t, g) => t + g.guc, 0);
+  return puan;
+}
+
+/** Kart gücü: GUC_KATSAYI × √(koleksiyon puanı), en çok GUC_TAVAN. */
+export function kartGucu(sahip) {
+  return Math.min(GUC_TAVAN, Math.round(GUC_KATSAYI * Math.sqrt(koleksiyonPuani(sahip))));
+}
+
+/**
+ * Saldırı gücü: kart gücü + Paragon bonusu. Paragon hasarı (taban + kart
+ * gücü) yüzde olarak artırır (lib/paragon.js); sonuç kart gücü cinsinden
+ * döner, böylece hasar ve beklenen hasar (boss canı) aynı formülü kullanır.
+ */
+export function saldiriGucu(sahip) {
+  const yuzde = bossBonusuYuzde(sahip);
+  return Math.round((HASAR_TABAN + kartGucu(sahip)) * (1 + yuzde / 100) - HASAR_TABAN);
 }
 
 /**
@@ -250,13 +305,14 @@ export function bossCikar(db, {
     const elitMi = elit ?? rastgele() < ELIT_SANS;
     const aktifUye = aktifUyeSayisi(db, guildId, simdi);
     const beklenen = beklenenKatilimci(db, guildId, simdi);
-    const can = canHesapla(beklenen, secilen.kimlik, elitMi);
+    const saldiriHasari = beklenenSaldiriHasari(db, guildId, simdi);
+    const can = canHesapla(beklenen, saldiriHasari, secilen.kimlik, elitMi);
 
     const { changes, lastInsertRowid } = db.prepare(
       `INSERT OR IGNORE INTO boss_savaslari
-         (guild_id, boss, elit, max_can, can, aktif_uye, beklenen, cikis, baslangic, bitis)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(String(guildId), secilen.kimlik, elitMi ? 1 : 0, can, can, aktifUye, beklenen, cikis, simdi, simdi + SURE_MS);
+         (guild_id, boss, elit, max_can, can, aktif_uye, beklenen, saldiri_hasari, cikis, baslangic, bitis)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(String(guildId), secilen.kimlik, elitMi ? 1 : 0, can, can, aktifUye, beklenen, saldiriHasari, cikis, simdi, simdi + SURE_MS);
     if (changes === 0) return null;
     return bossBul(db, Number(lastInsertRowid));
   });
@@ -299,7 +355,7 @@ export function saldir(db, {
       return { ok: false, sebep: 'Henüz dinleniyorsun.', kalanMs: hazirAn - simdi };
     }
 
-    const guc = kartGucu(envanter(db, guildId, kullaniciId));
+    const guc = saldiriGucu(envanter(db, guildId, kullaniciId));
     const { hasar: ham, kritik } = hasarHesapla(guc, rastgele);
     const hasar = Math.min(ham, boss.can); // son vuruşta taşan hasar sayılmaz
     const canSonra = boss.can - hasar;
@@ -325,9 +381,14 @@ export function saldir(db, {
 
 // ── Sonuç ──────────────────────────────────────────────────────────────────
 
-/** Yenilme ödülü (muz, son vuruş eki hariç): katılım + hasar × HASAR_MUZ. */
-export function odulHesapla(hasar) {
-  return KATILIM_MUZ + HASAR_MUZ * hasar;
+/** Savaşın ödeme ölçeği: çıkışta yazılan beklenen saldırı hasarı (eski savaşta sabit). */
+export function saldiriOlcegi(savas) {
+  return savas?.saldiri_hasari > 0 ? savas.saldiri_hasari : ESKI_SALDIRI_HASARI;
+}
+
+/** Yenilme ödülü (muz, son vuruş eki hariç): katılım + SALDIRI_MUZ × hasar / saldırı hasarı. */
+export function odulHesapla(hasar, saldiriHasari = ESKI_SALDIRI_HASARI) {
+  return KATILIM_MUZ + Math.round((SALDIRI_MUZ * hasar) / saldiriHasari);
 }
 
 /**
@@ -349,15 +410,16 @@ export function odemeHesapla(boss, s, i) {
     kullaniciId: s.kullanici_id,
     hasar: s.hasar,
     sira: i + 1,
-    muz: odulHesapla(s.hasar) + (sonVurus ? SON_VURUS_MUZ : 0),
+    muz: odulHesapla(s.hasar, saldiriOlcegi(boss)) + (sonVurus ? SON_VURUS_MUZ : 0),
     sonVurus,
     kasalar,
   };
 }
 
-/** Yenilen savaşta dağıtılan muz (son vuruş eki hariç). */
-export function dagitilanHesapla(katilimci, toplamHasar) {
-  return katilimci * KATILIM_MUZ + HASAR_MUZ * toplamHasar;
+/** Yenilen savaşta dağıtılan muz (son vuruş eki hariç): kişi kişi yuvarlanan ödemelerin toplamı. */
+export function dagitilanHesapla(savas, sira) {
+  const olcek = saldiriOlcegi(savas);
+  return sira.reduce((t, s) => t + odulHesapla(s.hasar, olcek), 0);
 }
 
 /**
@@ -394,7 +456,7 @@ export function sonuclandir(db, { savasId, simdi = Date.now() }) {
       savas: bossBul(db, savasId),
       durum,
       katilimci: sira.length,
-      dagitilan: yenildi ? dagitilanHesapla(sira.length, sira.reduce((t, s) => t + s.hasar, 0)) : 0,
+      dagitilan: yenildi ? dagitilanHesapla(boss, sira) : 0,
       odemeler,
       sonVurusId: yenildi ? boss.son_vurus_id : null,
     };
@@ -459,6 +521,6 @@ export function sonucOzeti(db, savas) {
     ilk3: sira.slice(0, 3),
     katilimci: sira.length,
     toplamHasar,
-    dagitilan: savas.durum === DURUMLAR.yenildi ? dagitilanHesapla(sira.length, toplamHasar) : 0,
+    dagitilan: savas.durum === DURUMLAR.yenildi ? dagitilanHesapla(savas, sira) : 0,
   };
 }

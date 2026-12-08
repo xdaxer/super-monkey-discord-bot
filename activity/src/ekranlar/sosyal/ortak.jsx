@@ -33,7 +33,7 @@ export function EsyaKutusu({ esya, boyut = 32 }) {
       className="inline-flex items-center gap-2 rounded-xl border bg-yuzey-3/60 py-1.5 pl-2 pr-3 text-sm"
       style={{ borderColor: esya.nadirlik ? `color-mix(in oklab, ${nadirlikRengi(esya.nadirlik)} 55%, transparent)` : 'var(--color-cizgi)' }}
     >
-      <Gorsel g={esya.gorsel} boyut={boyut} parlak={esya.parlak} />
+      <Gorsel g={esya.gorsel} boyut={boyut} parlak={esya.parlak} paragon={esya.nadirlik === 'paragon'} />
       <span className="min-w-0 truncate"><span className="sayi text-soluk">{esya.adet}×</span> {esya.ad}</span>
     </span>
   );

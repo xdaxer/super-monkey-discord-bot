@@ -57,7 +57,9 @@ describe('web API çekirdeği', () => {
     try {
       const k = await s.istek('GET', '/api/katalog');
       assert.equal(k.durum, 200);
-      assert.equal(k.veri.kartlar.length, 126);
+      // 63 kart × (normal, parlak, Paragon).
+      assert.equal(k.veri.kartlar.length, 189);
+      assert.deepEqual(k.veri.nadirlikler.map((n) => n.kimlik), ['siradan', 'nadir', 'destansi', 'efsanevi', 'mitik', 'paragon']);
       assert.ok(k.veri.esyalar.some((e) => e.kimlik === 'kasa-elmas'));
     } finally {
       await s.kapat();

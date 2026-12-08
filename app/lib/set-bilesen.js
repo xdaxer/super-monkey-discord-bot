@@ -43,6 +43,7 @@ export function setGorunumu(db, { guildId, kullanici, ad }) {
     .addFields(
       { name: 'Temalı setler', value: durumlar.filter((d) => d.set.tur === 'tema').map(setSatiri).join('\n') },
       { name: 'Nadirlik setleri', value: durumlar.filter((d) => d.set.tur === 'nadirlik').map(setSatiri).join('\n') },
+      { name: 'Paragon setleri (aynı karttan 3 kopya → Paragon)', value: durumlar.filter((d) => d.set.tur === 'paragon').map(setSatiri).join('\n') },
     )
     .setFooter({ text: '/envanter set-odul · /envanter kartlar' });
 

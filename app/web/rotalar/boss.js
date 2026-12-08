@@ -5,9 +5,10 @@
 
 import { ayarGetir } from '../../lib/ayarlar.js';
 import {
-  aktifBoss, bossGorunumu, hasarSirasi, kartGucu, kisiDurumu, saldir, SALDIRI_BEKLEME_MS, sonrakiCikis,
+  aktifBoss, bossGorunumu, hasarSirasi, kartGucu, kisiDurumu, koleksiyonPuani, saldir, saldiriGucu, SALDIRI_BEKLEME_MS, sonrakiCikis,
   sonrakiSaldiri,
 } from '../../lib/boss.js';
+import { bossBonusuYuzde } from '../../lib/paragon.js';
 import { guncellemeIste } from '../../lib/boss-bilesen.js';
 import { bakiye } from '../../lib/ekonomi.js';
 import { envanter } from '../../lib/envanter.js';
@@ -64,7 +65,13 @@ export const rotalar = [
         },
         sonrakiSaldiri: sonraki,
         bekleme: SALDIRI_BEKLEME_MS,
-        guc: kartGucu(envanter(b.db, b.guildId, b.kullaniciId)),
+        ...(() => {
+          const sahip = envanter(b.db, b.guildId, b.kullaniciId);
+          // guc: Paragon bonusu dahil saldırı gücü; kartGucu: yalnız koleksiyondan gelen.
+          return {
+            guc: saldiriGucu(sahip), kartGucu: kartGucu(sahip), paragonYuzde: bossBonusuYuzde(sahip), koleksiyon: koleksiyonPuani(sahip),
+          };
+        })(),
       };
     },
   },

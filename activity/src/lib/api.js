@@ -43,6 +43,7 @@ function gonder(yol, { govde, yontem, keepalive = false }) {
     headers: {
       ...(govde === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(oturum ? { Authorization: `Bearer ${oturum}` } : {}),
+      ...(useUygulama.getState().etkinlik ? { 'X-Etkinlik': '1' } : {}),
     },
     body: govde === undefined ? undefined : JSON.stringify(govde),
     keepalive,

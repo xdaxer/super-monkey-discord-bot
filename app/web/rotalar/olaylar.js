@@ -8,6 +8,7 @@ import { aktifBoss, bossGorunumu, sonSavasOdemesi } from '../../lib/boss.js';
 import { uyeninDuyurulari } from '../../lib/duyuru.js';
 import { aktifEtkinlikler, ETKINLIKLER } from '../../lib/etkinlik.js';
 import { uyeOzeti } from '../gorsel.js';
+import { aktifSavas, uyeKlani } from '../../lib/klan.js';
 import { guncelFiyat, islemFiyati, sahipHaberleri, sirketBul } from '../../lib/hisse.js';
 
 /** Sonuçlanan savaş bu kadar süre bildirilir (sonradan açan da ödülünü görsün). */
@@ -30,7 +31,23 @@ export const rotalar = [
           id: s.id, ad: g.ad, gorsel: b.gorsel(g), elit: s.elit === 1,
         };
       };
+      // Klan savaşında sıra üyenin klanına geçtiyse (her yarım tur bir kez pencere açar).
+      let klanSira = null;
+      const klan = uyeKlani(b.db, b.guildId, b.kullaniciId);
+      const ks = klan && aktifSavas(b.db, klan.id);
+      if (ks?.durum === 'suruyor' && ks.durum_json) {
+        const d = JSON.parse(ks.durum_json);
+        const taraf = ks.saldiran_id === klan.id ? 'saldiran' : 'savunan';
+        if (!d.bitti && d.sira === taraf) {
+          const rakip = b.db.prepare('SELECT ad, etiket FROM klanlar WHERE id = ?').get(taraf === 'saldiran' ? ks.savunan_id : ks.saldiran_id);
+          klanSira = {
+            id: `${ks.id}-${d.tur}`, tur: d.tur, sinir: d.sinir, siraBitis: d.siraBitis, rakip: rakip ?? { ad: 'Rakip', etiket: '?' },
+            bekleyen: d.birimler.filter((x) => x.taraf === taraf && x.sahip === String(b.kullaniciId) && x.can > 0 && x.sersem === 0 && !d.emirler[x.id]).length,
+          };
+        }
+      }
       return {
+        klanSira,
         // Yönetici bildirimleri (lib/duyuru.js): herkese ya da bu üyeye gönderilmiş, süresi dolmamış.
         duyurular: uyeninDuyurulari(b.db, b.guildId, b.kullaniciId).map((d) => ({
           id: d.id, baslik: d.baslik, metin: d.metin, ikon: d.ikon, zaman: d.zaman, gonderen: uyeOzeti(b.guild, d.gonderenId),

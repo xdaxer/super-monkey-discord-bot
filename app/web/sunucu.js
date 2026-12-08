@@ -24,9 +24,12 @@ import { createServer } from 'node:http';
 import { PermissionFlagsBits } from 'discord.js';
 
 import { acilisAl } from '../lib/arayuz-komut.js';
-import { sistemAcikMi } from '../lib/ayarlar.js';
+import { ayarGetir, sistemAcikMi } from '../lib/ayarlar.js';
 import { bakiye } from '../lib/ekonomi.js';
 import { uzaklastirma } from '../lib/ekonomi-uzak.js';
+import {
+  etkinlikYonetimiMi, gercekMi, hesapHazirla, hesapYeterliMi, HESAP_YASI_GUN, kapaliMi, sanalKimlik, yarismaDurumu,
+} from '../lib/yarisma.js';
 import { akisYayinci } from './akis.js';
 import { basarimBildirimleri, gorevBildirimleri } from './bildirim.js';
 import {
@@ -132,9 +135,12 @@ function cekirdekRotalari({
         yonetici: yoneticiMi(await b.uye()),
         kullanici: uyeOzeti(b.guild, b.kullaniciId),
         ekonomiAcik: sistemAcikMi(b.db, b.guildId, 'ekonomi'),
+        // Demo modunun açık olduğu aralık (ms; 0 = sınırsız). Uygunluğu arayüz hesaplar.
+        demo: { baslangic: ayarGetir(b.db, b.guildId, 'demo.baslangic'), bitis: ayarGetir(b.db, b.guildId, 'demo.bitis') },
         uzak: uzakOzeti(uzaklastirma(b.db, b.guildId, b.kullaniciId)),
         // Arayüz bir slash komutla açıldıysa gidilecek ekran (lib/arayuz-komut.js).
         acilis: acilisAl(b.kullaniciId),
+        yarisma: yarismaDurumu(b.db, b.guildId),
       }),
     },
     {
@@ -235,13 +241,32 @@ export function istekIsleyicisi({
         }
       }
 
+      // Etkinlik yarışması: istek ayrı bakiyeli sanal sunucuda çalışır (lib/yarisma.js).
+      let istekGuild = guildId;
+      if (kullaniciId && istek.headers['x-etkinlik'] === '1' && !gercekMi(url.pathname)) {
+        const yd = yarismaDurumu(db, guildId);
+        if (!yd.tanimli || yd.baslamadi) hata('Etkinlik henüz başlamadı.', 403);
+        if (kapaliMi(url.pathname)) hata('Bu bölüm etkinlikte kapalı.', 403);
+        if (yd.bitti && istek.method !== 'GET') hata('Etkinlik bitti; sıralama dondu.', 403);
+        // Yönetici panelinin etkinlik görünümü katılım sayılmaz (hesap açılmaz).
+        if (yd.acik && !etkinlikYonetimiMi(url.pathname)) {
+          if (!hesapYeterliMi(kullaniciId)) hata(`Etkinliğe katılmak için Discord hesabın en az ${HESAP_YASI_GUN} günlük olmalı.`, 403);
+          hesapHazirla(db, guildId, kullaniciId);
+        }
+        istekGuild = sanalKimlik(guildId);
+      }
+
       const govde = istek.method === 'POST' ? await govdeOku(istek) : {};
       const guild = client?.guilds?.cache?.get(guildId) ?? null;
       const bildirimler = [];
       let uyeSozu = null;
       const b = {
         db,
-        guildId,
+        guildId: istekGuild,
+        /** Ana sunucu kimliği (etkinlik modunda da Discord ayarları buradan okunur). */
+        anaGuildId: guildId,
+        /** Etkinlik modundaysa yarışmanın sanal kimliği, değilse ana kimlik. */
+        modGuildId: kullaniciId && istek.headers['x-etkinlik'] === '1' ? sanalKimlik(guildId) : guildId,
         kullaniciId,
         govde,
         sorgu: url.searchParams,
@@ -255,9 +280,9 @@ export function istekIsleyicisi({
           return uyeSozu;
         },
         /** Görev olayları (lib/gorev-bilesen.js ile aynı türler). */
-        gorev: (olaylar) => bildirimler.push(...gorevBildirimleri(db, guildId, kullaniciId, olaylar)),
+        gorev: (olaylar) => bildirimler.push(...gorevBildirimleri(db, istekGuild, kullaniciId, olaylar)),
         /** Başarımları şimdi kontrol et (POST'larda sonunda zaten yapılır). */
-        basarimKontrol: () => bildirimler.push(...basarimBildirimleri(db, guildId, kullaniciId)),
+        basarimKontrol: () => bildirimler.push(...basarimBildirimleri(db, istekGuild, kullaniciId)),
         /** Öne çıkanlar akışı (web/akis.js): biten oyun ve kasa sonucu. */
         akis: {
           kumar: (veri, secenek) => akis.kumar(kullaniciId, veri, secenek),
@@ -282,7 +307,7 @@ export function istekIsleyicisi({
       }
       if (istek.method === 'POST' && kullaniciId && !rota.sistemsiz) b.basarimKontrol();
       // Görev ya da başarım ödülü muz verdiyse yanıttaki bakiye eskimiş olabilir.
-      if (bildirimler.length > 0 && typeof sonuc?.bakiye === 'number') sonuc.bakiye = bakiye(db, guildId, kullaniciId);
+      if (bildirimler.length > 0 && typeof sonuc?.bakiye === 'number') sonuc.bakiye = bakiye(db, istekGuild, kullaniciId);
       gonder(yanit, 200, bildirimler.length > 0 ? { ...sonuc, bildirimler } : (sonuc ?? {}));
     } catch (e) {
       if (e instanceof WebHatasi) {

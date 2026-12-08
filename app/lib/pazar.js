@@ -63,6 +63,9 @@ export function pazarAyarlari(db, guildId) {
   };
 }
 
+/** Paragon kalıcıdır, devredilmez: pazarda ilan ya da istek olamaz. */
+const PARAGON_SEBEBI = 'Paragon kartlar pazara konamaz: kalıcıdır, satılamaz ve devredilemez.';
+
 /** Kartın ilan fiyatı aralığı (birim); kart değilse null. */
 export function fiyatAraligi(kimlik, tavanCarpani = FIYAT_TAVAN_CARPANI) {
   const kart = kartGetir(kimlik);
@@ -216,6 +219,7 @@ export function ilanAc(db, {
   if (!ayar.acik) return { ok: false, sebep: PAZAR_KAPALI_SEBEBI };
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Pazarda yalnız kartlar satılabilir.' };
+  if (kart.paragon) return { ok: false, sebep: PARAGON_SEBEBI };
   if (!Number.isSafeInteger(kac) || kac < 1 || kac > ILAN_ADET_SINIRI) {
     return { ok: false, sebep: `Bir ilanda 1–${ILAN_ADET_SINIRI} kopya olabilir.` };
   }
@@ -314,6 +318,7 @@ export function alimIstegiAc(db, {
   if (!ayar.acik) return { ok: false, sebep: PAZAR_KAPALI_SEBEBI };
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Pazarda yalnız kartlar alınıp satılabilir.' };
+  if (kart.paragon) return { ok: false, sebep: PARAGON_SEBEBI };
   if (!Number.isSafeInteger(kac) || kac < 1 || kac > ILAN_ADET_SINIRI) {
     return { ok: false, sebep: `Bir istekte 1–${ILAN_ADET_SINIRI} kopya olabilir.` };
   }
@@ -410,6 +415,7 @@ export function isteklereSat(db, {
   if (!ayar.acik) return { ok: false, sebep: PAZAR_KAPALI_SEBEBI };
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Pazarda yalnız kartlar alınıp satılabilir.' };
+  if (kart.paragon) return { ok: false, sebep: PARAGON_SEBEBI };
   if (!Number.isSafeInteger(kac) || kac < 1 || kac > ILAN_ADET_SINIRI) return { ok: false, sebep: 'Geçersiz adet.' };
   return guvenli(() => islem(db, () => {
     if (!esyaDus(db, guildId, saticiId, kimlik, kac)) {

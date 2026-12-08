@@ -102,6 +102,7 @@ export const TURLER = Object.freeze({
   ciftlik: 'ciftlik',
   pazar: 'pazar',
   promo: 'promo',
+  klan: 'klan',
 });
 
 /**

@@ -17,7 +17,7 @@ export function Kaydirgac({
       <Slider.Track className="relative h-2 grow rounded-full bg-yuzey-3">
         <Slider.Range className="absolute h-full rounded-full bg-muz" />
       </Slider.Track>
-      <Slider.Thumb aria-label="Mayın sayısı" className="block size-6 rounded-full border-2 border-muz bg-metin shadow-[0_4px_12px_rgb(0_0_0/0.5)] transition-transform hover:scale-110 focus-visible:scale-110" />
+      <Slider.Thumb aria-label="Mayın sayısı" className="block size-6 rounded-full border-2 border-muz bg-metin shadow-[0_4px_12px_rgb(0_0_0/0.5)]" />
     </Slider.Root>
   );
 }

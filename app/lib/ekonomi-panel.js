@@ -38,8 +38,9 @@ export const DONEMLER = Object.freeze({
 export const SON_HAREKET_ADEDI = 15;
 export const KAZANAN_ADEDI = 5;
 
-/** Dönemin [başlangıç, bitiş) aralığı; başlangıç Türkiye gün başlangıcıdır. */
+/** Dönemin [başlangıç, bitiş) aralığı; başlangıç Türkiye gün başlangıcıdır. `tumu` bütün kayıtları kapsar. */
 export function donemAraligi(donem, simdi = Date.now()) {
+  if (donem === 'tumu') return { baslangic: 0, bitis: simdi + 1 };
   const tanim = DONEMLER[donem] ?? DONEMLER.bugun;
   return { baslangic: trGunBaslangici(simdi) - (tanim.gun - 1) * GUN_MS, bitis: simdi + 1 };
 }
@@ -71,6 +72,8 @@ export const KATEGORILER = Object.freeze({
   boss: { ad: 'Boss savaşı ödülü', yon: 'net' },
   // Promosyon kodu ödülü (+) yoktan basılan muzdur (lib/promo.js).
   promo: { ad: 'Promosyon kodu', yon: 'net' },
+  // Klan: kurma bedeli ve bağış (−) hazineye/yoka gider, ganimet (+) başka klanın hazinesinden gelir.
+  klan: { ad: 'Klan (kurma, bağış, ganimet)', yon: 'net' },
   'kart-satisi': { ad: 'Kart satışı', yon: 'net' },
   kasa: { ad: 'Kasa ve eşya ödülü', yon: 'net' },
   kumar: { ad: 'Kumar (kasa kârı)', yon: 'net' },
@@ -107,7 +110,7 @@ export function kategoriBul(tur, karsi) {
   switch (tur) {
     case 'gunluk': case 'mesaj': case 'seviye': case 'gorev': case 'faiz':
     case 'set-odul': case 'yonetici': case 'mevduat':
-    case 'calis': case 'sefer': case 'yukseltme': case 'ciftlik': case 'basarim': case 'piyango': case 'boss': case 'kredi': case 'hisse': case 'prestij': case 'promo':
+    case 'calis': case 'sefer': case 'yukseltme': case 'ciftlik': case 'basarim': case 'piyango': case 'boss': case 'kredi': case 'hisse': case 'prestij': case 'promo': case 'klan':
       return tur;
     case 'satis': return 'kart-satisi';
     case 'gonder': case 'al': case 'vergi': return 'transfer';
@@ -446,6 +449,7 @@ export const TUR_ETIKETLERI = Object.freeze({
   boss: 'Boss',
   prestij: 'Prestij',
   promo: 'Promosyon kodu',
+  klan: 'Klan',
   yonetici: 'Yönetici',
 });
 
@@ -455,7 +459,7 @@ export const TUR_GRUPLARI = Object.freeze([
   { kimlik: 'transfer', ad: 'Transfer', turler: ['gonder', 'al', 'vergi'] },
   { kimlik: 'esya', ad: 'Mağaza ve eşya', turler: ['magaza', 'pazar', 'yukseltme', 'satis', 'set-odul'] },
   { kimlik: 'finans', ad: 'Finans', turler: ['mevduat', 'faiz', 'kredi', 'hisse', 'piyango', 'ciftlik'] },
-  { kimlik: 'diger', ad: 'Diğer', turler: ['boss', 'prestij', 'promo', 'yonetici'] },
+  { kimlik: 'diger', ad: 'Diğer', turler: ['boss', 'prestij', 'promo', 'klan', 'yonetici'] },
 ]);
 
 export const HAREKET_SIRALAMALARI = Object.freeze({

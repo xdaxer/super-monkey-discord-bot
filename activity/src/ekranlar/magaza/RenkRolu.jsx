@@ -26,7 +26,7 @@ function Onizleme({ renk, kullanici }) {
   const ad = kullanici?.ad ?? 'Sen';
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-cizgi bg-zemin/60 p-3">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-silik">Önizleme</span>
+      <span className="text-[11px] font-semibold text-silik">Önizleme</span>
       <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-yuzey-2">
         <Avatar uye={kullanici} boyut={32} />
         <span className="truncate font-medium" style={{ color: renk }}>{ad}</span>
@@ -105,7 +105,7 @@ export function RenkRolu({ veri, yenile, onSon }) {
               type="button"
               aria-label={p}
               onClick={() => setHex(p)}
-              className={cn('size-7 rounded-full ring-offset-2 ring-offset-yuzey-2 transition-transform hover:scale-110', gecerli === p ? 'ring-2 ring-metin' : 'ring-1 ring-cizgi-guclu')}
+              className={cn('size-7 rounded-full ring-offset-2 ring-offset-yuzey-2 transition-colors hover:ring-metin', gecerli === p ? 'ring-2 ring-metin' : 'ring-1 ring-cizgi-guclu')}
               style={{ background: p }}
             />
           ))}
@@ -115,7 +115,7 @@ export function RenkRolu({ veri, yenile, onSon }) {
         <Onizleme renk={gecerli ?? undefined} kullanici={kullanici} />
         <div className="mt-auto flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wide text-silik">{mevcut ? 'Renk değişimi' : 'İlk alım'}</span>
+            <span className="text-xs font-medium text-silik">{mevcut ? 'Renk değişimi' : 'İlk alım'}</span>
             <Muz miktar={fiyat} className="text-base font-semibold" />
           </div>
           <Button tur="ana" tam bekliyor={bekliyor} disabled={!gecerli || yetmez} onClick={al}>

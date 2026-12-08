@@ -53,7 +53,7 @@ function Serit({ ogeler, onBitti, atlaRef }) {
           {ogeler.map((o, i) => <SeritOgesi key={i} o={o} />)}
         </motion.div>
       </div>
-      <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-muz shadow-[0_0_12px_var(--color-muz)]" />
+      <div className="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-muz" />
       <div className="pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 border-x-[7px] border-t-[9px] border-x-transparent border-t-muz" />
       <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 border-x-[7px] border-b-[9px] border-x-transparent border-b-muz" />
     </div>
@@ -113,12 +113,11 @@ export function KasaAcilis({ kasa, kapat }) {
   return (
     <Dialog.Root open onOpenChange={(a) => { if (!a) kapat(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-zemin/95 backdrop-blur-sm" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-zemin/95" />
         <Dialog.Content className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-8 overflow-y-auto px-4 pb-[calc(var(--saib)+1rem)] pt-[calc(var(--sait)+1rem)] outline-none">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_45%,var(--color-yuzey-3),transparent_65%)] opacity-60" />
           <Dialog.Close className="absolute right-4 top-[calc(var(--sait)+1rem)] grid size-11 place-items-center rounded-full bg-yuzey-3/80 text-soluk transition-colors hover:bg-yuzey-3 hover:text-metin" aria-label="Kapat"><X className="size-5" /></Dialog.Close>
           <div className="relative flex flex-col items-center gap-1 text-center">
-            <Dialog.Title className="font-display text-2xl font-bold">{kasa.ad}</Dialog.Title>
+            <Dialog.Title className="font-display text-2xl font-semibold">{kasa.ad}</Dialog.Title>
             <Dialog.Description className="text-sm text-soluk">
               {asama === 'sonuc' ? (r.kalan > 0 ? `Envanterinde ${r.kalan} kasa daha var` : 'Bu kasadan kalmadı') : 'Kasa açılıyor'}
             </Dialog.Description>

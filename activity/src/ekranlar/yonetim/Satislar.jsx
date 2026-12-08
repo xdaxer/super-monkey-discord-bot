@@ -121,7 +121,7 @@ function SatisListesi({ satirlar, uyeSec, urunSec }) {
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-cizgi text-left text-xs uppercase tracking-wide text-silik">
+            <tr className="border-b border-cizgi text-left text-xs text-silik">
               <th className="py-2 pr-3 font-medium">Zaman</th>
               <th className="py-2 pr-3 font-medium">Üye</th>
               <th className="py-2 pr-3 font-medium">Ürün</th>

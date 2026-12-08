@@ -91,7 +91,13 @@ export function xpKanalindaMi(mesaj, liste) {
   return liste.includes(String(mesaj?.channelId)) || Boolean(ust && liste.includes(String(ust)));
 }
 
+/** Etkinlik yarışmasında (sanal sunucu `<guild>:yarisma`) herkes bu seviyede sayılır. */
+export const YARISMA_SEVIYESI = 30;
+
 export function kullaniciGetir(db, guildId, kullaniciId) {
+  if (String(guildId).endsWith(':yarisma')) {
+    return { xp: toplamXp(YARISMA_SEVIYESI), seviye: YARISMA_SEVIYESI, mesaj_sayisi: 0, son_kazanma: 0 };
+  }
   const satir = db
     .prepare('SELECT xp, seviye, mesaj_sayisi, son_kazanma FROM seviyeler WHERE guild_id = ? AND kullanici_id = ?')
     .get(String(guildId), String(kullaniciId));

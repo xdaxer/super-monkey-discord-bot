@@ -6,16 +6,17 @@ import { PermissionFlagsBits } from 'discord.js';
 import { yoneticiMi } from '../commands/ekonomi/ekonomi-yonet.js';
 import { execute as bossKomutu } from '../commands/ekonomi/boss.js';
 import {
-  aktifBoss, aktifUyeSayisi, beklenenKatilimci, BOSSLAR, bossCikar, canHesapla, DURUMLAR, ELIT_CAN_CARPANI,
-  hasarHesapla, hasarSirasi, HASAR_MUZ, HASAR_TABAN, kartGucu, KATILIM_MUZ, odulHesapla,
-  MIN_CAN, saldir, SALDIRI_BEKLEME_MS, SON_VURUS_MUZ, sonCikis, sonrakiCikis, sonuclandir, suresiDolanlar,
-  SURE_MS, KISI_CAN, TELAFI_MS, TESELLI_MUZ, vadesiGelenBoss,
+  aktifBoss, aktifUyeSayisi, beklenenKatilimci, beklenenSaldiriHasari, BOSSLAR, bossCikar, canHesapla, DURUMLAR,
+  ELIT_CAN_CARPANI, GUC_TAVAN, hasarHesapla, hasarSirasi, HASAR_TABAN, kartGucu, KATILIM_MUZ, koleksiyonPuani, KISI_SALDIRI, odulHesapla,
+  MIN_CAN, ortalamaSaldiri, saldir, SALDIRI_BEKLEME_MS, SALDIRI_MUZ, SON_VURUS_MUZ, sonCikis, sonrakiCikis,
+  sonuclandir, suresiDolanlar, SURE_MS, TELAFI_MS, TESELLI_MUZ, vadesiGelenBoss,
 } from '../lib/boss.js';
 import { canCubugu, saldirButonuMu, SALDIR_BUTON_ID } from '../lib/boss-bilesen.js';
 import { acVeritabani } from '../lib/db.js';
 import { bakiye, ekle, TURLER } from '../lib/ekonomi.js';
 import { kategoriBul } from '../lib/ekonomi-panel.js';
 import { adet } from '../lib/envanter.js';
+import { KARTLAR, parlakKimlik } from '../lib/kasalar.js';
 
 const G = 'g1';
 const SAAT = 3_600_000;
@@ -72,18 +73,41 @@ describe('can ölçekleme ve elit', () => {
     assert.equal(aktifUyeSayisi(db, G, CUMARTESI), 2);
   });
 
-  it('can beklenen katılımcı × kişi canı, alt sınırlı; boss ve elit çarpanıyla', () => {
-    assert.equal(canHesapla(1, 'bloonarius', false), MIN_CAN);
-    assert.equal(canHesapla(100, 'bloonarius', false), 100 * KISI_CAN);
-    assert.equal(canHesapla(100, 'blastapopoulos', false), Math.round(100 * KISI_CAN * 1.5));
-    assert.equal(canHesapla(100, 'bloonarius', true), Math.round(100 * KISI_CAN * ELIT_CAN_CARPANI));
+  it('can beklenen katılımcı × kişi saldırısı × saldırı hasarı, alt sınırlı; boss ve elit çarpanıyla', () => {
+    const kisi = KISI_SALDIRI * 400;
+    assert.equal(canHesapla(1, 110, 'bloonarius', false), MIN_CAN);
+    assert.equal(canHesapla(100, 400, 'bloonarius', false), 100 * kisi);
+    assert.equal(canHesapla(100, 400, 'blastapopoulos', false), Math.round(100 * kisi * 1.5));
+    assert.equal(canHesapla(100, 400, 'bloonarius', true), Math.round(100 * kisi * ELIT_CAN_CARPANI));
+  });
+
+  it('ortalama saldırı: (100 + güç) × kritik payı 1,1', () => {
+    assert.equal(ortalamaSaldiri(0), 110);
+    assert.equal(ortalamaSaldiri(300), 440);
+  });
+
+  it('saldırı hasarı son bosslara katılanların bugünkü kart gücünden; yoksa aktif üyelerden', () => {
+    const db = hazir('1', '2');
+    // Kartsız aktif üyeler: güç 0.
+    assert.equal(beklenenSaldiriHasari(db, G, CUMARTESI), 110);
+    db.prepare("INSERT INTO envanter (guild_id, kullanici_id, esya, adet) VALUES (?, 'u9', 'kart-dart_monkey', 1)").run(G);
+    const { lastInsertRowid: id } = db.prepare(
+      `INSERT INTO boss_savaslari (guild_id, boss, max_can, can, baslangic, bitis, durum, cikis)
+       VALUES (?, 'lych', 1, 1, 0, 1, 'kacti', 1)`,
+    ).run(G);
+    for (const k of ['u9', 'a', 'b', 'c', 'd']) {
+      db.prepare('INSERT INTO boss_hasarlari (savas_id, kullanici_id, hasar) VALUES (?, ?, 1)').run(id, k);
+    }
+    // Beş katılımcı, yalnız u9'da bir sıradan kart (400 puan → 1,1 × 20 = 22 güç): (100 + 22 / 5) × 1,1.
+    assert.equal(beklenenSaldiriHasari(db, G, CUMARTESI), ortalamaSaldiri(22 / 5));
   });
 
   it('ilk boss: beklenen katılımcı aktif üyenin %30\'u (en az 5)', () => {
     const db = hazir(...Array.from({ length: 40 }, (_, i) => String(i + 1)));
     assert.equal(beklenenKatilimci(db, G, CUMARTESI), 12);
     const b = bossCikar(db, { guildId: G, kimlik: 'bloonarius', elit: false, simdi: CUMARTESI });
-    assert.equal(b.max_can, 12 * KISI_CAN);
+    assert.equal(b.saldiri_hasari, 110); // kartsız üyeler
+    assert.equal(b.max_can, 12 * KISI_SALDIRI * 110);
     assert.equal(b.can, b.max_can);
     assert.equal(b.aktif_uye, 40);
     assert.equal(b.beklenen, 12);
@@ -104,6 +128,8 @@ describe('can ölçekleme ve elit', () => {
     };
     savas(100); savas(20); savas(24); savas(27, 'yenildi');
     assert.equal(beklenenKatilimci(db, G, CUMARTESI), 24); // (20 + 24 + 27) / 3 = 23,7; ilk savaş bakılmaz
+    savas(2, 'yenildi'); // 5'ten az katılımcı: erken bitirilmiş savaş sayılmaz
+    assert.equal(beklenenKatilimci(db, G, CUMARTESI), 24);
   });
 
   it('%15 elit: rastgele < 0,15 elit, değilse normal; altı boss var', () => {
@@ -117,17 +143,18 @@ describe('can ölçekleme ve elit', () => {
 });
 
 describe('hasar hesabı', () => {
-  it('kart gücü en değerli 5 karttan; parlak 2 kat', () => {
-    const sahip = {
-      'kart-dart_monkey': 1, // 10
-      'kart-wizard': 1, // 25
-      'parlak:kart-dart_monkey': 1, // 20
-    };
-    assert.equal(kartGucu(sahip), 10 + 25 + 20);
+  it('kart gücü koleksiyon puanının karekökünden; kopyalar ve parlaklar sayılır, tavanlı', () => {
     assert.equal(kartGucu({}), 0);
-    const cok = {};
-    for (const k of ['dart_monkey', 'boomerang', 'bomb_shooter', 'tack_shooter', 'ice_monkey', 'glue_gunner', 'sniper']) cok[`kart-${k}`] = 1;
-    assert.equal(kartGucu(cok), 50); // yalnız 5 kart sayılır
+    // Sıradan 400 ×4 = 1.600 → 1,1 × 40 = 44
+    assert.equal(koleksiyonPuani({ 'kart-dart_monkey': 4 }), 1_600);
+    assert.equal(kartGucu({ 'kart-dart_monkey': 4 }), 44);
+    // Parlak sıradan 5 × 400 = 2.000; kart olmayan eşya sayılmaz
+    assert.equal(koleksiyonPuani({ 'parlak:kart-dart_monkey': 1, 'kasa-ahsap': 3 }), 2_000);
+    // 4 kat puan = 2 kat güç
+    assert.equal(kartGucu({ 'kart-dart_monkey': 16 }), 2 * kartGucu({ 'kart-dart_monkey': 4 }));
+    // Tavan
+    const dev = Object.fromEntries(KARTLAR.map((k) => [parlakKimlik(k.kimlik), 50]));
+    assert.equal(kartGucu(dev), GUC_TAVAN);
   });
 
   it('orta değerde taban hasar, uçlarda ±%15, kritik 2 kat', () => {
@@ -192,7 +219,8 @@ function yenilmeyeHazir({ elit = false } = {}) {
   );
   ekleHasar.run(b.id, '1', 300, CUMARTESI);
   ekleHasar.run(b.id, '2', 100, CUMARTESI);
-  db.prepare('UPDATE boss_savaslari SET can = 100 WHERE id = ?').run(b.id);
+  // Saldırı hasarı 150: bir saldırılık hasar SALDIRI_MUZ eder.
+  db.prepare('UPDATE boss_savaslari SET can = 100, saldiri_hasari = 150 WHERE id = ?').run(b.id);
   return { db, b };
 }
 
@@ -201,7 +229,7 @@ const sonVurusYap = (db) => saldir(db, {
 });
 
 describe('yenilme ödülü', () => {
-  it('herkese 1.000 + 2 × hasar, herkese Ahşap, top 3 Altın, son vuruşa ek; durum güncellenir', () => {
+  it('herkese 1.000 + saldırı payı, herkese Ahşap, top 3 Altın, son vuruşa ek; durum güncellenir', () => {
     const { db, b } = yenilmeyeHazir();
     const onceki = { 1: bakiye(db, G, '1'), 2: bakiye(db, G, '2'), 3: bakiye(db, G, '3') };
     const s = sonVurusYap(db);
@@ -209,8 +237,8 @@ describe('yenilme ödülü', () => {
     assert.equal(s.sonuc.durum, DURUMLAR.yenildi);
 
     // Hasarlar 300, 100 ve son vuruşun 100'ü.
-    const pay = (h) => KATILIM_MUZ + HASAR_MUZ * h;
-    assert.equal(pay(300), 1_600);
+    const pay = (h) => KATILIM_MUZ + Math.round((SALDIRI_MUZ * h) / 150);
+    assert.equal(pay(300), 1_900);
     assert.equal(s.sonuc.dagitilan, pay(300) + 2 * pay(100));
     assert.equal(bakiye(db, G, '1') - onceki[1], pay(300));
     assert.equal(bakiye(db, G, '2') - onceki[2], pay(100));
@@ -230,7 +258,7 @@ describe('yenilme ödülü', () => {
     sonVurusYap(db);
     assert.equal(adet(db, G, '4', 'kasa-altin'), 0);
     assert.equal(adet(db, G, '4', 'kasa-ahsap'), 1);
-    assert.equal(bakiye(db, G, '4'), KATILIM_MUZ + HASAR_MUZ); // hesabı yok: 1 hasar
+    assert.equal(bakiye(db, G, '4'), KATILIM_MUZ + 3); // hesabı yok: 1 hasar = 450 / 150
   });
 
   it('ödeme bir kez yapılır', () => {
@@ -243,11 +271,11 @@ describe('yenilme ödülü', () => {
     assert.equal(adet(db, G, '1', 'kasa-ahsap'), 1);
   });
 
-  it('elit: birinci kasa Elmas; muz yine 1.000 + 2 × hasar', () => {
+  it('elit: birinci kasa Elmas; muz yine aynı formül', () => {
     const { db } = yenilmeyeHazir({ elit: true });
     const once = bakiye(db, G, '2');
     sonVurusYap(db);
-    assert.equal(bakiye(db, G, '2') - once, KATILIM_MUZ + HASAR_MUZ * 100);
+    assert.equal(bakiye(db, G, '2') - once, KATILIM_MUZ + 300);
     assert.equal(adet(db, G, '1', 'kasa-elmas'), 1);
     assert.equal(adet(db, G, '2', 'kasa-elmas'), 0);
   });
@@ -260,9 +288,10 @@ describe('yenilme ödülü', () => {
     assert.equal(kategoriBul('boss', 'diger'), 'boss');
   });
 
-  it('ödül formülü: 1.000 + 2 × hasar (ortalama katılımcı ~900 hasar → 2.800)', () => {
-    assert.equal(odulHesapla(0), 1_000);
-    assert.equal(odulHesapla(900), 2_800);
+  it('ödül formülü: 1.000 + 450 × hasar / saldırı hasarı (~4 saldırı → 2.800); eski savaş 2 × hasar', () => {
+    assert.equal(odulHesapla(0, 440), 1_000);
+    assert.equal(odulHesapla(4 * 440, 440), 2_800);
+    assert.equal(odulHesapla(900), 2_800); // ölçeksiz eski savaş: 225
   });
 });
 

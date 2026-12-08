@@ -26,7 +26,7 @@ import { DURUMLAR } from './banka.js';
 import { uzakKimlikler } from './ekonomi-uzak.js';
 import { yetkiliKimlikler } from './izin.js';
 import {
-  kartDegeri, kartGetir, KARTLAR, parlakKimlik,
+  kartDegeri, KARTLAR, tumKartSurumleri,
 } from './kasalar.js';
 import { seviyeCarpani } from './prestij-carpan.js';
 import { seviyeHesapla } from './seviye.js';
@@ -86,12 +86,12 @@ function altSorgu(tur, guildId, simdi) {
 
     case 'koleksiyon': {
       // Kart değerleri kodda tanımlı; küçük bir VALUES tablosu olarak sorguya verilir.
-      // Parlak sürümler de (5 katı değerle) dahil.
-      const tumKartlar = KARTLAR.flatMap((k) => [k, kartGetir(parlakKimlik(k.kimlik))]);
+      // Parlak (5 katı) ve Paragon (3 katı) sürümler de dahil.
+      const tumKartlar = tumKartSurumleri();
       const degerler = tumKartlar.flatMap((k) => [k.kimlik, kartDegeri(k)]);
       const satirlar = tumKartlar.map(() => '(?, ?)').join(', ');
       return {
-        sql: `SELECT e.kullanici_id, SUM(e.adet * d.deger) AS deger, COUNT(DISTINCT REPLACE(e.esya, 'parlak:', '')) AS ek
+        sql: `SELECT e.kullanici_id, SUM(e.adet * d.deger) AS deger, COUNT(DISTINCT REPLACE(REPLACE(e.esya, 'parlak:', ''), 'paragon:', '')) AS ek
               FROM envanter e JOIN (SELECT column1 AS esya, column2 AS deger FROM (VALUES ${satirlar})) d ON d.esya = e.esya
               WHERE e.guild_id = ? AND e.adet > 0 GROUP BY e.kullanici_id`,
         parametreler: [...degerler, g],

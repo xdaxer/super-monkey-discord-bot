@@ -9,7 +9,9 @@ import { cn } from '@/lib/utils.js';
  * Yedek bir emojiyse emoji değil karşılığı olan ikon çizilir (lib/emoji.jsx).
  * `boyut` piksel.
  */
-export function Gorsel({ g, boyut = 24, className, parlak = false }) {
+export function Gorsel({
+  g, boyut = 24, className, parlak = false, paragon = false,
+}) {
   if (g?.url) {
     return (
       <img
@@ -19,7 +21,7 @@ export function Gorsel({ g, boyut = 24, className, parlak = false }) {
         height={boyut}
         loading="lazy"
         draggable={false}
-        className={cn('inline-block shrink-0 object-contain', parlak && 'parlak', className)}
+        className={cn('inline-block shrink-0 object-contain', parlak && 'parlak', paragon && 'paragon', className)}
         style={{ width: boyut, height: boyut }}
       />
     );
@@ -28,7 +30,7 @@ export function Gorsel({ g, boyut = 24, className, parlak = false }) {
   return (
     <span
       data-yedek={metin || undefined}
-      className={cn('inline-grid shrink-0 place-items-center leading-none', parlak && 'parlak', className)}
+      className={cn('inline-grid shrink-0 place-items-center leading-none', parlak && 'parlak', paragon && 'paragon', className)}
       style={{ width: boyut, height: boyut, fontSize: Math.round(boyut * 0.82) }}
     >
       {!metin || emojiMi(metin)
@@ -38,10 +40,10 @@ export function Gorsel({ g, boyut = 24, className, parlak = false }) {
   );
 }
 
-/** Katalogdaki kart/eşyanın görseli (kimlikle). Parlak kartta parıltı. */
+/** Katalogdaki kart/eşyanın görseli (kimlikle). Parlak kartta parıltı, Paragon'da camgöbeği hale. */
 export function NesneGorseli({ kimlik, boyut = 32, className }) {
   const n = useUygulama((s) => s.katalog?.kartlarHarita.get(kimlik) ?? s.katalog?.esyalarHarita.get(kimlik));
-  return <Gorsel g={n?.gorsel} boyut={boyut} parlak={Boolean(n?.parlak)} className={className} />;
+  return <Gorsel g={n?.gorsel} boyut={boyut} parlak={Boolean(n?.parlak)} paragon={Boolean(n?.paragon)} className={className} />;
 }
 
 /** Nadirlik rengi CSS değişkeni: var(--color-destansi) gibi. */

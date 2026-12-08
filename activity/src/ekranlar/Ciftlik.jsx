@@ -163,7 +163,7 @@ function CiftlikDetayi({
         </Button>
       </div>
       <div>
-        <p className="mb-2 text-xs font-medium uppercase tracking-wide text-silik">Yükseltme yolları</p>
+        <p className="mb-2 text-xs font-medium text-silik">Yükseltme yolları</p>
         <div className="grid gap-2 sm:grid-cols-3">
           {c.yolDurumu.map((d, i) => (
             <Yol key={d.yol} durum={d} ikon={YOL_IKON[i]} bakiye={bakiye} durdu={c.durdu} bekliyor={bekliyor} yukselt={() => yukselt(i)} />

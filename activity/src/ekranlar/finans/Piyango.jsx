@@ -24,15 +24,15 @@ function BiletKarti({ v }) {
   return (
     <div className="yuzey-kart relative flex flex-col overflow-hidden border-muz/30 shadow-parilti md:flex-row">
       <div className="flex flex-1 flex-col justify-center gap-2 p-6">
-        <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-muz"><Ticket className="size-4" />Haftalık havuz</p>
-        <Muz miktar={v.havuz} canli boyut={40} className="font-display text-5xl font-bold text-muz" />
+        <p className="flex items-center gap-1.5 text-xs font-medium text-muz"><Ticket className="size-4" />Haftalık havuz</p>
+        <Muz miktar={v.havuz} canli boyut={40} className="font-display text-5xl font-semibold text-muz" />
         <p className="text-sm text-soluk">{bicim(v.toplamBilet)} bilet satıldı. Tek kazanan havuzun tamamını alır.</p>
       </div>
       <div className="relative border-t-2 border-dashed border-cizgi-guclu p-6 md:w-[360px] md:border-l-2 md:border-t-0">
         <span className={`${delik} -left-3 -top-3`} />
         <span className={`${delik} -right-3 -top-3 md:hidden`} />
         <span className={`${delik} -bottom-3 -left-3 hidden md:block`} />
-        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-silik"><Clock className="size-3.5" />Çekilişe kalan</p>
+        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-silik"><Clock className="size-3.5" />Çekilişe kalan</p>
         <GeriBloklar kalan={v.cekilis - simdi} />
         <p className="mt-3 text-xs text-silik">{tarih(v.cekilis)}</p>
       </div>

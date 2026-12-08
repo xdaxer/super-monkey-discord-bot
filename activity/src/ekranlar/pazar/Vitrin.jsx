@@ -82,7 +82,7 @@ export function Vitrin({ veri, ac }) {
             </label>
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Nadirlik">
-            {[{ kimlik: null, ad: 'Hepsi' }, ...(katalog?.nadirlikler ?? [])].map((n) => (
+            {[{ kimlik: null, ad: 'Hepsi' }, ...(katalog?.nadirlikler ?? []).filter((x) => x.kasadan !== false)].map((n) => (
               <button
                 key={n.kimlik ?? 'hepsi'}
                 type="button"

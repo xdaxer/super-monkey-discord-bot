@@ -208,6 +208,29 @@ describe('prestijYap', () => {
     assert.ok(DEVREDILENLER.length > 0);
   });
 
+  it('çalışmaya kilitli maymunun 1 kopyası kalır, fazlası ve diğer kartlar silinir', () => {
+    const db = hazir();
+    ver(db, A, 3_000_000);
+    esyaEkle(db, G, A, 'parlak:kart-quincy', 3);
+    esyaEkle(db, G, A, 'kart-quincy', 2);
+    db.prepare('INSERT INTO calismalar (guild_id, kullanici_id, maymun) VALUES (?, ?, ?)').run(G, A, 'parlak:kart-quincy');
+
+    const s = yap(db);
+    assert.equal(s.ok, true);
+    assert.equal(adet(db, G, A, 'parlak:kart-quincy'), 1);
+    assert.equal(adet(db, G, A, 'kart-quincy'), 0);
+    assert.equal(db.prepare('SELECT maymun FROM calismalar WHERE kullanici_id = ?').get(A).maymun, 'parlak:kart-quincy');
+    assert.equal(Object.fromEntries(s.ozet.map((o) => [o.kod, o.miktar])).kartlar, 4);
+  });
+
+  it('kilitli maymun kartı elde değilse geri verilmez', () => {
+    const db = hazir();
+    ver(db, A, 3_000_000);
+    db.prepare('INSERT INTO calismalar (guild_id, kullanici_id, maymun) VALUES (?, ?, ?)').run(G, A, 'kart-quincy');
+    assert.equal(yap(db).ok, true);
+    assert.equal(adet(db, G, A, 'kart-quincy'), 0);
+  });
+
   it('tek işlemdir: bir adım hata verirse cüzdan da seviye de geri alınır', () => {
     const db = hazir();
     ver(db, A, 2_000_000);
@@ -260,6 +283,25 @@ describe('engeller', () => {
       .run(G, A, 'MUZC');
     assert.match(yap(db).sebep, /hisse/);
     db.prepare('UPDATE hisse_pozisyonlari SET adet = 0').run();
+    assert.equal(yap(db).ok, true);
+  });
+
+  it('pazarda açık ilan ve alım isteği varken yapılamaz (emanet sıfırlamadan kaçmasın)', () => {
+    const db = hazir();
+    ver(db, A, 3_000_000);
+    db.prepare(
+      `INSERT INTO pazar_ilanlari (guild_id, satici_id, kart, adet, ilk_adet, fiyat, olusturma)
+       VALUES (?, ?, 'kart-ddt', 2, 2, 999999, ?)`,
+    ).run(G, A, T0);
+    assert.match(yap(db).sebep, /ilan/);
+    db.prepare("UPDATE pazar_ilanlari SET durum = 'iptal'").run();
+
+    db.prepare(
+      `INSERT INTO alim_istekleri (guild_id, alici_id, kart, adet, ilk_adet, fiyat, olusturma)
+       VALUES (?, ?, 'kart-ddt', 1, 1, 50000, ?)`,
+    ).run(G, A, T0);
+    assert.match(yap(db).sebep, /alım isteğin/);
+    db.prepare("UPDATE alim_istekleri SET durum = 'iptal'").run();
     assert.equal(yap(db).ok, true);
   });
 

@@ -481,11 +481,11 @@ Varsayılan kapalı; açmak için:
 | `/maymun liste` · `yukselt <maymun> [yol]` · `sefer <maymun> <sure>` · `topla` · `geri <sefer>` | Maymunlar: BTD6 gibi üç yükseltme yolu (Kazanç, Dayanıklılık, Şans; 5-2-0, muz + maymun seviyesi ister; `yol` boşsa yollar gösterilir). Sefer: maymun 1/4/8 saat gider, dönünce muz + XP + kasa şansı getirir (aynı anda Sv 0'da 1, Sv 10'da 2, Sv 25'te 3 sefer); `geri` ödülsüz geri çağırır. Activity: Maymunlar ekranı |
 | `/piyango bilet\|durum` | Bilet 500 muz (haftada 20); Pazar 21:00 çekiliş, kazanan havuzu alır |
 | `/basarim [uye]` | 30 başarım, ilk kez sağlanınca bir kerelik ödül |
-| `/envanter birlestir kart [adet]` | 5 aynı kart → bir üst nadirlikten 1 kart; ✨ parlak kartlar %1 çıkar, 5 kat değerli |
+| `/envanter birlestir kart [adet]` | 3 aynı kart → o kartın 💠 Paragon'u, sonraki her 3 kopya +1 derece (en çok 100). Paragon kasadan çıkmaz, prestijde silinmez, satılamaz/devredilemez; güçlü maymun ve boss hasarı bonusu verir. ✨ parlak kartlar %1 çıkar, 5 kat değerli |
 | `/ekonomi-panel ozet\|kullanici` | (Yönetici) basılan / yok edilen muz, enflasyon, kumar oyunlarının geri ödemesi, dönemdeki etkinlikler, üye hareketleri; varsayılan yöneticiler hariç |
 | `/hisse liste\|grafik\|al\|sat\|portfoy` | 6 BTD şirketi, saatlik fiyat; `liste` resimli borsa panosu, `grafik` 48 saatlik grafik; %1 komisyon. Elindeki hisseye haber gelince Activity pencere ve sesle bildirir |
 | `/kredi al\|ode\|durum` | Sv 3'ten itibaren, seviyeye bağlı faizli borç (3g %25, 7g %60, 14g %130); vadesi geçerse gelirin %50'si borca gider, kumar/gönderme kapanır |
-| `/boss saldir\|durum\|cagir` | Cumartesi 20:00 boss; saatte bir saldır (can son bossların katılımına göre), yenersen muz + kasa; `cagir` yalnız Yönetici. Activity boss gelince, yenilince (ödülün) ve kaçınca (teselli) pencere ve sesle bildirir |
+| `/boss saldir\|durum\|cagir` | Cumartesi 20:00 boss; saatte bir saldır (can son bossların katılımına ve kart gücüne göre), yenersen muz + kasa; `cagir` yalnız Yönetici. Activity boss gelince, yenilince (ödülün) ve kaçınca (teselli) pencere ve sesle bildirir |
 | `/prestij bilgi\|yap` | Emek gelirin eşiğe (100K, 200K…) ulaşınca ekonomi ilerlemeni sıfırla; kalıcı +%20 muz kazancı (çiftlik dahil) ve ödül kasası al, çiftlikler muza çevrilir (en çok 10) |
 
 **Ekonomi kanalları (2026-10-10 açıldı):** `#006・Ekonomi` kategorisinde

@@ -60,7 +60,7 @@ export function UzakPenceresi() {
   const talebeGit = () => baglantiAc(`https://discord.com/channels/${talep.guildId}/${talep.kanalId}`);
 
   return createPortal(
-    <div className="fixed inset-0 z-[1000] grid place-items-center bg-zemin/85 p-4 backdrop-blur-md" role="alertdialog" aria-modal="true" aria-labelledby="uzak-baslik">
+    <div className="fixed inset-0 z-[1000] grid place-items-center bg-zemin/85 p-4" role="alertdialog" aria-modal="true" aria-labelledby="uzak-baslik">
       <div className="relative flex w-full max-w-md flex-col gap-5 rounded-3xl border border-kirmizi/35 bg-yuzey p-6 shadow-2xl">
         {onizlemeMi && (
           <button
@@ -75,12 +75,12 @@ export function UzakPenceresi() {
         <div className="flex flex-col items-center gap-3 text-center">
           <span className="grid size-16 place-items-center rounded-2xl bg-kirmizi/15 text-kirmizi"><ShieldBan className="size-8" /></span>
           {onizlemeMi && <span className="rounded-full bg-muz/15 px-2.5 py-0.5 text-xs font-medium text-muz">Önizleme · yalnız sen görüyorsun</span>}
-          <h2 id="uzak-baslik" className="font-display text-2xl font-bold">Ekonomiden uzaklaştırıldın</h2>
+          <h2 id="uzak-baslik" className="font-display text-2xl font-semibold">Ekonomiden uzaklaştırıldın</h2>
           <p className="text-sm text-soluk">Muz, kasa, kart ve diğer ekonomi özelliklerini kullanamazsın; sohbetten muz ve XP de kazanamazsın. Bakiyen ve envanterin donduruldu.</p>
         </div>
 
         <div className="flex flex-col gap-2 rounded-2xl border border-kirmizi/25 bg-kirmizi/[0.07] p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-kirmizi">Sebep</p>
+          <p className="text-xs font-medium text-kirmizi">Sebep</p>
           <Md metin={kayit.sebep} className="text-sm text-metin" />
           <p className="flex items-center gap-1.5 text-xs text-silik"><CalendarX className="size-3.5" />{tarih(kayit.zaman, { yil: true })}</p>
         </div>

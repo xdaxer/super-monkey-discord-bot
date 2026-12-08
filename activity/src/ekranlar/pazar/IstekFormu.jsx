@@ -24,6 +24,7 @@ function KartSecimi({ sec }) {
   const liste = useMemo(() => {
     const q = ara.trim().toLocaleLowerCase('tr-TR');
     return kartlar
+      .filter((k) => !k.paragon) // Paragon pazara konamaz
       .map((k) => kartBilgisi(k.kimlik))
       .filter((k) => !q || k.ad.toLocaleLowerCase('tr-TR').includes(q))
       .sort((a, b) => b.deger - a.deger || a.ad.localeCompare(b.ad, 'tr') || Number(a.parlak) - Number(b.parlak));

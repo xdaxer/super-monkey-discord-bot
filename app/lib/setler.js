@@ -17,7 +17,7 @@ import { ekle, islem, muz, TURLER } from './ekonomi.js';
 import { envanter } from './envanter.js';
 import { esyaGetir } from './esyalar.js';
 import {
-  KARTLAR, kartSahibiMi, kasaVer, NADIRLIK_SIRASI, NADIRLIKLER,
+  kartDegeri, kartGetir, KARTLAR, kartSahibiMi, kasaVer, NADIRLIK_SIRASI, NADIRLIKLER, PARAGON, paragonKimlik,
 } from './kasalar.js';
 
 /** İlerleme çubuğunun uzunluğu (`Kahramanlar 12/17 ▰▰▰▰▱`). */
@@ -95,7 +95,32 @@ const NADIRLIK_SETLERI = NADIRLIK_SIRASI.map((nadirlik) => ({
   odul: NADIRLIK_ODULLERI[nadirlik],
 }));
 
-export const SETLER = Object.freeze([...TEMALI, ...NADIRLIK_SETLERI]);
+/**
+ * Paragon setleri: her temalı setin kartlarının Paragon sürümleri (oyun sonu
+ * hedefi, 2026-11-06). Paragon kasadan çıkmaz; her kart 3 kopyanın
+ * birleşmesiyle gelir, yani set normalinin 3 katı kart ister. Ödül, setin
+ * Paragon değerine oranla normal setinkine yakın tutuldu (%23–60).
+ */
+const PARAGON_ODULLERI = {
+  'temel-kuleler': { muz: 6_000, kasalar: { 'kasa-demir': 1 } },
+  'askeri-kuleler': { muz: 3_000, kasalar: { 'kasa-demir': 1 } },
+  'destek-maymunlari': { muz: 9_000, kasalar: { 'kasa-altin': 1 } },
+  balonlar: { muz: 60_000, kasalar: { 'kasa-elmas': 2 } },
+  kahramanlar: { muz: 45_000, kasalar: { 'kasa-altin': 2 } },
+  bosslar: { muz: 90_000, kasalar: { 'kasa-elmas': 2 } },
+  'elit-bosslar': { muz: 300_000, kasalar: { 'kasa-elmas': 5 } },
+};
+
+const PARAGON_SETLERI = TEMALI.map((s) => ({
+  kimlik: `paragon-${s.kimlik}`,
+  ad: `Paragon ${s.ad}`,
+  simge: NADIRLIKLER[PARAGON].simge,
+  tur: 'paragon',
+  kartlar: s.kartlar.map(paragonKimlik),
+  odul: PARAGON_ODULLERI[s.kimlik],
+}));
+
+export const SETLER = Object.freeze([...TEMALI, ...NADIRLIK_SETLERI, ...PARAGON_SETLERI]);
 
 const SET_HARITASI = new Map(SETLER.map((s) => [s.kimlik, s]));
 
@@ -105,8 +130,7 @@ export function setGetir(kimlik) {
 
 /** Setteki kartların toplam satış değeri (ödülü ayarlarken ölçü). */
 export function setDegeri(set) {
-  const harita = new Map(KARTLAR.map((k) => [k.kimlik, k]));
-  return set.kartlar.reduce((t, kimlik) => t + NADIRLIKLER[harita.get(kimlik).nadirlik].deger, 0);
+  return set.kartlar.reduce((t, kimlik) => t + kartDegeri(kartGetir(kimlik)), 0);
 }
 
 /** Ödülün mağaza fiyatıyla muz karşılığı (kasa fiyatları esyalar.js'ten). */
@@ -125,10 +149,11 @@ export function ilerlemeCubugu(sahip, toplam, uzunluk = CUBUK_UZUNLUGU) {
   return '▰'.repeat(dolu) + '▱'.repeat(uzunluk - dolu);
 }
 
-/** Setteki kartlardan envanterde (normal ya da parlak) bulunanların sayısı. */
+/** Setteki kartlardan envanterde bulunanların sayısı. */
 export function setIlerlemesi(sahip, set) {
-  // Kartın normal ya da parlak sürümü yeterli: parlak, normalin yerine geçen
-  // daha nadir bir kopyadır; set tamamlamayı cezalandırmamalı.
+  // Kartın normal, parlak ya da Paragon sürümü yeterli: hepsi normalin yerine
+  // geçen daha nadir kopyalardır; set tamamlamayı cezalandırmamalı. Paragon
+  // setinde kartlar Paragon kimliğidir ve yalnız Paragon sürümü sayılır.
   const var_ = set.kartlar.filter((kimlik) => kartSahibiMi(sahip, kimlik)).length;
   return { sahip: var_, toplam: set.kartlar.length, tamam: var_ === set.kartlar.length };
 }

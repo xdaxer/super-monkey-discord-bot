@@ -25,9 +25,9 @@ describe('envanter görünümü (zoo düzeni)', () => {
     for (const s of satirlar) assert.ok(s.split(' ').filter((h) => /[⁰-⁹]/u.test(h)).length <= SATIR_BASINA);
   });
 
-  it('puan satış değerlerinin toplamı, sayım M→S sırasında', () => {
+  it('puan satış değerlerinin toplamı, sayım P→S sırasında', () => {
     const { puan, metin } = puanSatiri({ 'kart-quincy': 2, 'kart-lych_elite': 1, 'kart-ace': 3 });
     assert.equal(puan, 2 * 6_000 + 100_000 + 3 * 400);
-    assert.equal(metin, 'M-1, E-0, D-2, N-0, S-3');
+    assert.equal(metin, 'P-0, M-1, E-0, D-2, N-0, S-3');
   });
 });

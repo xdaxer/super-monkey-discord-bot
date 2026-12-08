@@ -43,7 +43,7 @@ export function VadeKartlari({
             className={cn(
               'secim flex min-w-0 flex-col gap-0.5 rounded-2xl border p-3 text-left transition-[border-color,background,box-shadow]',
               aktif
-                ? 'border-muz/60 bg-muz/[0.09] shadow-[0_0_0_1px_rgb(255_212_59/0.25)]'
+                ? 'border-muz/60 bg-muz/[0.09]'
                 : 'border-cizgi bg-yuzey-2 hover:border-cizgi-guclu',
             )}
           >
@@ -88,7 +88,7 @@ export function GeriBloklar({ kalan, className }) {
       {bloklar.map(([ad, d]) => (
         <div key={ad} className="flex min-w-[52px] flex-1 flex-col items-center rounded-xl border border-cizgi bg-zemin/50 px-2 py-2">
           <span className="sayi font-display text-2xl font-semibold leading-none">{String(d).padStart(2, '0')}</span>
-          <span className="mt-1 text-[11px] uppercase tracking-wide text-silik">{ad}</span>
+          <span className="mt-1 text-[11px] text-silik">{ad}</span>
         </div>
       ))}
     </div>

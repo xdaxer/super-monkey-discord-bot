@@ -23,15 +23,15 @@ function Yok({ veri }) {
   const simdi = useSimdi();
   const ozellikler = [
     [Moon, 'Haftalık çıkış', "Her Cumartesi 20:00'de yeni bir boss çıkar ve 48 saat kalır."],
-    [Zap, 'Kart gücü', 'Envanterindeki en değerli kartlar hasarını artırır.'],
-    [Gift, 'Ödüller', 'Boss yenilirse katılan herkes 1.000 muz + vurduğu hasarın 2 katı muz alır; üstüne kasa.'],
+    [Zap, 'Kart gücü', 'Koleksiyon puanın (bütün kartların, kopyalar dahil) hasarını artırır.'],
+    [Gift, 'Ödüller', 'Boss yenilirse katılan herkes 1.000 muz + saldırı başına ~450 muz alır (güçlü kart daha çok); üstüne kasa.'],
   ];
   return (
     <div className="flex flex-col gap-4">
       <Kart className="flex flex-col items-center gap-5 py-9 text-center">
         <div className="grid size-16 place-items-center rounded-2xl border border-cizgi bg-yuzey-3 text-silik"><Skull className="size-8" /></div>
         <div>
-          <h2 className="text-2xl font-bold">Şu an aktif boss yok</h2>
+          <h2 className="text-2xl font-semibold">Şu an aktif boss yok</h2>
           <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-soluk"><CalendarClock className="size-4" />Sıradaki boss: {tarih(veri.sonrakiCikis)}</p>
         </div>
         <GeriBloklar kalan={veri.sonrakiCikis - simdi} className="w-full max-w-md" />
@@ -54,8 +54,8 @@ function Sonuc({ r, kapat }) {
   const o = r.odul;
   return (
     <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="yuzey-kart flex flex-col items-center gap-3 border-muz/50 p-6 text-center shadow-parilti">
-      <h3 className="text-2xl font-bold">{yenildi ? 'Boss yenildi!' : 'Boss kaçtı'}</h3>
-      {r.sonVurus && <p className="flex items-center gap-1.5 font-medium text-muz"><Crosshair className="size-4" />Son vuruşu sen yaptın!</p>}
+      <h3 className="text-2xl font-semibold">{yenildi ? 'Boss yenildi' : 'Boss kaçtı'}</h3>
+      {r.sonVurus && <p className="flex items-center gap-1.5 font-medium text-muz"><Crosshair className="size-4" />Son vuruşu sen yaptın</p>}
       {o && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-soluk">
           <span>Ödülün:</span><Muz miktar={o.muz} isaretli className="font-semibold" /><span>· {o.sira}. sıra</span>
@@ -83,7 +83,7 @@ export default function Ekran() {
     if (veri.id) olayGoruldu(`boss-sonuc-${veri.id}`);
     setSonuc(r);
     if (r.durum === 'yenildi') konfetiPatlat(true);
-    bildirimGoster(r.durum === 'yenildi' ? '**Boss yenildi!** Ödüllerin hesabına geçti.' : '**Boss kaçtı.**', 'basarim');
+    bildirimGoster(r.durum === 'yenildi' ? '**Boss yenildi** Ödüllerin hesabına geçti.' : '**Boss kaçtı.**', 'basarim');
   };
 
   return (
@@ -102,7 +102,7 @@ export default function Ekran() {
                 sag={<Button tur="ikincil" boyut="sm" onClick={() => git('envanter')}>Kartlarım</Button>}
               />
               <div className="grid grid-cols-2 gap-3">
-                <Istatistik etiket="Kart gücü" deger={`+${bicim(veri.guc)}`} alt="En iyi 5 farklı kart" />
+                <Istatistik etiket="Kart gücü" deger={`+${bicim(veri.guc)}`} alt={veri.paragonYuzde > 0 ? `Koleksiyon ${bicim(veri.kartGucu ?? 0)} · Paragon +%${bicim(veri.paragonYuzde)}` : `Koleksiyon puanı ${bicim(veri.koleksiyon ?? 0)}`} />
                 <Istatistik etiket="Hasarım" deger={veri.ben.hasar > 0 ? bicim(veri.ben.hasar) : '—'} alt={`${bicim(veri.ben.saldiri)} saldırı`} />
                 <Istatistik etiket="Sıram" deger={veri.ben.sira ? `${veri.ben.sira}. / ${veri.ben.katilimci}` : '—'} />
                 <Istatistik etiket="Bekleme" deger={`${Math.round(veri.bekleme / 3_600_000)} saat`} alt="Saldırılar arası" />

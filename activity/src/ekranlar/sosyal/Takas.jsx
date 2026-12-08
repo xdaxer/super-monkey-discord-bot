@@ -47,7 +47,7 @@ function EsyaIzgarasi({ esyalar, secim, degis, adetSiniri }) {
               className={cn('flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition-colors', aktif ? 'bg-muz/10 ring-1 ring-muz/60' : 'bg-yuzey-2 hover:border-cizgi-guclu')}
               style={{ borderColor: aktif ? undefined : `color-mix(in oklab, ${nadirlikRengi(e.nadirlik)} 45%, transparent)` }}
             >
-              <Gorsel g={e.gorsel} boyut={32} parlak={e.parlak} />
+              <Gorsel g={e.gorsel} boyut={32} parlak={e.parlak} paragon={e.nadirlik === 'paragon'} />
               <span className="min-w-0">
                 <span className="block truncate text-[13px] font-medium leading-tight">{e.ad}</span>
                 <span className="sayi text-xs text-soluk">×{bicim(e.adet)}</span>

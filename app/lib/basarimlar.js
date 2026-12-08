@@ -16,7 +16,9 @@ import {
 } from './ekonomi.js';
 import { envanter } from './envanter.js';
 import { esyaGetir } from './esyalar.js';
-import { KARTLAR, kartSahibiMi, kasaVer } from './kasalar.js';
+import {
+  KARTLAR, kartSahibiMi, kasaVer, paragonKimlik,
+} from './kasalar.js';
 import { KUMAR_SAYIM_MIN } from './kumar.js';
 import { kullaniciGetir } from './seviye.js';
 import { setGetir } from './setler.js';
@@ -57,6 +59,11 @@ const OLCUTLER = {
   farkliKart: (db, g, u) => {
     const sahip = envanter(db, g, u);
     return KARTLAR.filter((k) => kartSahibiMi(sahip, k.kimlik)).length;
+  },
+  // Farklı Paragon kartı (yalnız Paragon sürümü sayılır).
+  paragonKart: (db, g, u) => {
+    const sahip = envanter(db, g, u);
+    return KARTLAR.filter((k) => (sahip[paragonKimlik(k.kimlik)] ?? 0) > 0).length;
   },
   mitikKart: (db, g, u) => {
     const sahip = envanter(db, g, u);
@@ -157,6 +164,13 @@ export const BASARIMLAR = Object.freeze([
   b('set-1', 'koleksiyon', 'bronz', 'İlk Set', 'Bir koleksiyon setini tamamla', 'setSayisi', 1, { muz: 1_000 }),
   b('set-5', 'koleksiyon', 'gumus', 'Set Ustası', '5 koleksiyon setini tamamla', 'setSayisi', 5,
     { muz: 4_000, kasa: 'kasa-demir' }),
+  // Paragon (2026-11-06): aynı karttan 3 kopya → o kartın Paragon sürümü.
+  b('paragon-1', 'koleksiyon', 'bronz', 'İlk Paragon', 'Aynı karttan 3 kopyayı birleştirip ilk Paragon kartını yap',
+    'paragonKart', 1, { muz: 2_000, kasa: 'kasa-demir' }),
+  b('paragon-15', 'koleksiyon', 'gumus', 'Paragon Ustası', '15 farklı Paragon kartı topla', 'paragonKart', 15,
+    { muz: 15_000, kasa: 'kasa-altin' }),
+  b('paragon-tam', 'koleksiyon', 'altin', 'Paragon Koleksiyonu', `Bütün kartların (${KARTLAR.length}) Paragon sürümünü topla`,
+    'paragonKart', KARTLAR.length, { muz: 75_000, kasa: 'kasa-elmas' }),
 
   // Kasa ve ticaret
   b('kasa-10', 'kasa', 'bronz', 'Kasa Meraklısı', '10 kasa aç', 'kasaAc', 10, { muz: 500 }),

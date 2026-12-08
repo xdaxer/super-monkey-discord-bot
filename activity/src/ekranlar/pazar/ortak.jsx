@@ -19,6 +19,7 @@ export function kartBilgisi(kimlik) {
     // Küçük yazıda nadirlik rengi beyaza çekilir: destansı moru koyu yüzeyde 4,5:1'in altında kalıyor (HIG/WCAG AA).
     yaziRengi: `color-mix(in oklab, ${nadirlikRengi(k?.nadirlik)} 70%, white)`,
     parlak: Boolean(k?.parlak),
+    paragon: Boolean(k?.paragon),
     deger: k?.deger ?? 0,
     gorsel: k?.gorsel ?? null,
   };
@@ -37,7 +38,7 @@ export function KartKaresi({ kimlik, boyut = 48, className }) {
         background: `radial-gradient(circle at 50% 45%, color-mix(in srgb, ${k.renk} 20%, transparent), transparent 72%), var(--color-yuzey-2)`,
       }}
     >
-      <Gorsel g={k.gorsel} boyut={boyut} parlak={k.parlak} />
+      <Gorsel g={k.gorsel} boyut={boyut} parlak={k.parlak} paragon={k.paragon} />
       {k.parlak && <Sparkles aria-hidden className="absolute left-1 top-1 size-3.5 text-muz" />}
     </span>
   );

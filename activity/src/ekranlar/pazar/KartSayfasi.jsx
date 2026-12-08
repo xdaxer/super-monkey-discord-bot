@@ -18,7 +18,7 @@ import { bicim, cn, tarih } from '@/lib/utils.js';
 import { AdetSecici } from '../magaza/AdetSecici.jsx';
 import { FiyatGrafigi, kartBilgisi, KartKaresi } from './ortak.jsx';
 
-const baslikSinifi = 'mb-2 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-silik';
+const baslikSinifi = 'mb-2 flex items-center gap-2 text-xs font-medium text-silik';
 
 /** Tek ilan satırı: satıcı, kalan adet, birim fiyat ve satın al. */
 function IlanSatiri({

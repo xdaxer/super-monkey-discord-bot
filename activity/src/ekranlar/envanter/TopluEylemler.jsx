@@ -18,7 +18,8 @@ function ToptanPenceresi({ veri, acik, degisti, sat }) {
   const [calistir, bekliyor] = useIslem();
   const secenekler = [
     { nadirlik: null, ad: 'Bütün kartlar', o: veri.toptan.hepsi, renk: 'var(--color-metin)' },
-    ...[...nadirlikler].reverse().map((n) => ({ nadirlik: n.kimlik, ad: `Bütün ${n.ad} kartlar`, o: veri.toptan.nadirlikler[n.kimlik], renk: nadirlikRengi(n.kimlik) })),
+    // Paragon satılamaz: yalnız kasa nadirlikleri.
+    ...[...nadirlikler].filter((n) => n.kasadan !== false).reverse().map((n) => ({ nadirlik: n.kimlik, ad: `Bütün ${n.ad} kartlar`, o: veri.toptan.nadirlikler[n.kimlik], renk: nadirlikRengi(n.kimlik) })),
   ];
   return (
     <Pencere acik={acik} degisti={degisti} baslik="Toptan sat" aciklama="Her karttan son kopya da gider ve koleksiyonundan silinir.">
@@ -50,7 +51,7 @@ export function TopluEylemler({ veri, yenile, birlestirSonucu }) {
     await yenile({ sessiz: true });
   });
   const birlestir = () => calistir(async () => {
-    if (!await onayIste({ baslik: 'Birleştir', metin: `**${bir.harcanan} kopya** → **${bir.birlestirme} kart** (bir üst nadirlik, rastgele).\nHer karttan 1 kopya kalır.`, evet: 'Birleştir' })) return;
+    if (!await onayIste({ baslik: 'Paragon yap', metin: `**${bir.harcanan} kopya** → **${bir.birlestirme} birleştirme**.\nAynı karttan her 3 kopya o kartın Paragon'unu yapar ya da derecesini 1 artırır; artan 1-2 kopya kalır. Paragon satılamaz, kopyalar geri gelmez.`, evet: 'Birleştir' })) return;
     const r = await api('/api/envanter/birlestir', { govde: { kimlik: 'hepsi' } });
     await yenile({ sessiz: true });
     birlestirSonucu(r);
@@ -66,7 +67,7 @@ export function TopluEylemler({ veri, yenile, birlestirSonucu }) {
   return (
     <div className="flex flex-wrap gap-2">
       <Button tur="ikincil" bekliyor={bekliyor} disabled={veri.kopyalar.adet === 0} onClick={kopyalar}><Copy />Kopyaları sat ({veri.kopyalar.adet})</Button>
-      <Button tur="ikincil" bekliyor={bekliyor} disabled={bir.birlestirme === 0} onClick={birlestir}><Combine />Uygun kopyaları birleştir ({bir.birlestirme})</Button>
+      <Button tur="ikincil" bekliyor={bekliyor} disabled={bir.birlestirme === 0} onClick={birlestir}><Combine />Paragon'a birleştir ({bir.birlestirme})</Button>
       <Button tur="cizgili" className="border-kirmizi/40 text-kirmizi hover:bg-kirmizi/10" disabled={veri.toptan.hepsi.adet === 0} onClick={() => setToptan(true)}><Trash2 />Toptan sat</Button>
       <ToptanPenceresi veri={veri} acik={toptan} degisti={setToptan} sat={toptanSat} />
     </div>

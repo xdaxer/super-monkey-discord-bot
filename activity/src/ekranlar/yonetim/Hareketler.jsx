@@ -70,7 +70,7 @@ function TurSuzgeci({ gruplar, secili, degisti }) {
           <button
             type="button"
             onClick={() => grupDegis(g)}
-            className={cn('w-32 shrink-0 text-left text-xs font-medium uppercase tracking-wide transition-colors', g.turler.every((t) => varMi(t.kimlik)) ? 'text-muz' : 'text-silik hover:text-metin')}
+            className={cn('w-32 shrink-0 text-left text-xs font-medium transition-colors', g.turler.every((t) => varMi(t.kimlik)) ? 'text-muz' : 'text-silik hover:text-metin')}
           >
             {g.ad}
           </button>
@@ -116,7 +116,7 @@ function Liste({ satirlar, uyeSec, yeniler }) {
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-cizgi text-left text-xs uppercase tracking-wide text-silik">
+            <tr className="border-b border-cizgi text-left text-xs text-silik">
               <th className="py-2 pr-3 font-medium">Zaman</th>
               <th className="py-2 pr-3 font-medium">Üye</th>
               <th className="py-2 pr-3 font-medium">Tür</th>

@@ -44,7 +44,7 @@ export default function Genel({ veri }) {
   const donemSecici = (
     <div className="flex flex-wrap items-center gap-3">
       <div className="flex w-fit gap-1 rounded-xl border border-cizgi bg-yuzey p-1">
-        {veri.donemler.map((d) => (
+        {[...veri.donemler, { kimlik: 'tumu', ad: 'Tüm zamanlar' }].map((d) => (
           <button
             key={d.kimlik}
             type="button"

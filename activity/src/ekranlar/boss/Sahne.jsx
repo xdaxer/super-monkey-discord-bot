@@ -17,7 +17,7 @@ function CanCubugu({ can, maxCan }) {
   return (
     <div className="relative h-7 w-full overflow-hidden rounded-full border border-cizgi-guclu bg-zemin/70">
       <motion.div className="absolute inset-y-0 left-0 bg-white/80" initial={false} animate={{ width: `${oran * 100}%` }} transition={{ delay: 0.45, duration: 0.7, ease: 'easeOut' }} />
-      <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-b from-kirmizi to-kirmizi-koyu" initial={false} animate={{ width: `${oran * 100}%` }} transition={{ duration: 0.25 }} />
+      <motion.div className="absolute inset-y-0 left-0 bg-kirmizi" initial={false} animate={{ width: `${oran * 100}%` }} transition={{ duration: 0.25 }} />
       <span className="sayi absolute inset-0 grid place-items-center text-[13px] font-semibold text-white [text-shadow:0_1px_3px_rgb(0_0_0/0.8)]">
         {bicim(Math.max(0, can))} / {bicim(maxCan)}
       </span>
@@ -52,13 +52,12 @@ export default function Sahne({ veri, setVeri, yenile, bitti }) {
 
   return (
     <div className={cn('yuzey-kart relative flex flex-col items-center gap-5 overflow-hidden px-5 py-7 text-center', veri.elit && 'border-muz/50 shadow-parilti')}>
-      {veri.elit && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(500px_220px_at_50%_0%,rgb(255_212_59/0.12),transparent)]" />}
       <div className="relative flex flex-col items-center gap-2">
         {veri.elit && <Rozet tur="muz" className="px-3 py-1 text-[13px] font-semibold tracking-wider"><Star className="fill-current" />ELİT</Rozet>}
-        <h2 className="text-3xl font-bold sm:text-4xl">{veri.ad}</h2>
+        <h2 className="text-3xl font-semibold sm:text-4xl">{veri.ad}</h2>
       </div>
 
-      <motion.div animate={sars} className={cn('relative grid size-52 place-items-center rounded-[2rem] border bg-zemin/50', veri.elit ? 'border-2 border-muz shadow-[0_0_40px_-8px_rgb(255_212_59/0.55)]' : 'border-cizgi-guclu')}>
+      <motion.div animate={sars} className={cn('relative grid size-52 place-items-center rounded-[2rem] border bg-zemin/50', veri.elit ? 'border-2 border-muz' : 'border-cizgi-guclu')}>
         <Gorsel g={veri.gorsel} boyut={176} />
         <AnimatePresence>
           {ucanlar.map((u) => (
@@ -67,7 +66,7 @@ export default function Sahne({ veri, setVeri, yenile, bitti }) {
               initial={{ opacity: 0, y: 20, scale: 0.7 }}
               animate={{ opacity: [0, 1, 1, 0], y: -130, scale: u.kritik ? 1.25 : 1 }}
               transition={{ duration: 1.4, ease: 'easeOut' }}
-              className={cn('sayi pointer-events-none absolute z-10 whitespace-nowrap font-display font-extrabold [text-shadow:0_2px_8px_rgb(0_0_0/0.9)]', u.kritik ? 'text-4xl text-muz' : 'text-2xl text-white')}
+              className={cn('sayi pointer-events-none absolute z-10 whitespace-nowrap font-display font-semibold [text-shadow:0_2px_8px_rgb(0_0_0/0.9)]', u.kritik ? 'text-4xl text-muz' : 'text-2xl text-white')}
               style={{ left: `${u.x}%`, top: '30%' }}
             >
               {u.kritik ? 'KRİTİK ' : ''}-{bicim(u.hasar)}

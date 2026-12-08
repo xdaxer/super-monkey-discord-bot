@@ -61,7 +61,7 @@ export function BasarimlarSekmesi() {
     <div className="flex flex-col gap-4">
       <Kart className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
         <div className="flex items-center gap-4">
-          <div className="grid size-14 place-items-center rounded-2xl bg-gradient-to-b from-muz to-muz-koyu text-muz-metin"><Trophy className="size-7" /></div>
+          <div className="grid size-14 place-items-center rounded-xl bg-muz text-muz-metin"><Trophy className="size-7" /></div>
           <div>
             <p className="sayi text-2xl font-semibold">{o.adet}<span className="text-soluk">/{o.toplam}</span></p>
             <p className="text-sm text-soluk">başarım kazanıldı</p>

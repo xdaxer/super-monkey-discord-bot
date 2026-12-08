@@ -32,7 +32,7 @@ const kontrol = (db, kisi = A, simdi = 1000) => basarimlariKontrolEt(db, G, kisi
 
 describe('başarım tanımları', () => {
   it('sayı, kimlik benzersizliği, kategori/kademe/ölçüt geçerliliği', () => {
-    assert.ok(BASARIMLAR.length >= 20 && BASARIMLAR.length <= 30);
+    assert.ok(BASARIMLAR.length >= 20 && BASARIMLAR.length <= 40);
     assert.equal(new Set(BASARIMLAR.map((b) => b.kimlik)).size, BASARIMLAR.length);
     const db = yeniDb();
     for (const b of BASARIMLAR) {

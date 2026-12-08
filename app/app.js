@@ -41,6 +41,8 @@ import { sesXpDongusuBaslat } from './servisler/ses-xp.js';
 import { hatirlaticiDongusuBaslat } from './servisler/hatirlatici.js';
 import { yedekDongusuBaslat } from './servisler/yedek.js';
 import { youtubeDongusuBaslat } from './servisler/youtube.js';
+import { klanDongusuBaslat } from './servisler/klan.js';
+import { yarismaDongusuBaslat } from './servisler/yarisma.js';
 import { oturumDeposu } from './web/oturum.js';
 import { tumRotalar } from './web/rotalar/index.js';
 import { webSunucusuBaslat } from './web/sunucu.js';
@@ -158,6 +160,10 @@ async function main() {
   const supheliDurdur = supheliDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   const bossDurdur = bossDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   const hisseDurdur = hisseDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
+  // Klan savaşları, bildirimler ve klan odaları (lib/klan.js, servisler/klan.js).
+  const klanDurdur = klanDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
+  // Etkinlik yarışması: sanal borsa ve başlangıç/bitiş duyuruları (lib/yarisma.js).
+  const yarismaDurdur = yarismaDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   // Seste duranlara dakikada bir XP (docs/ekonomi.md → "Ses XP'si").
   const sesXpDurdur = sesXpDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   // Yedekleme ayarları tek guild kapsamında tutuluyor (D-SUNUCU-KILIDI).
@@ -179,6 +185,7 @@ async function main() {
   const kapat = async () => {
     console.log('\nKapatılıyor...');
     youtubeDurdur();
+    klanDurdur();
     cekilisDurdur();
     hatirlaticiDurdur();
     bankaDurdur();
@@ -186,6 +193,7 @@ async function main() {
     piyangoDurdur();
     supheliDurdur();
     bossDurdur();
+    yarismaDurdur();
     hisseDurdur();
     sesXpDurdur();
     yedekDurdur();

@@ -118,7 +118,7 @@ function AktifKredi({ v, yenile }) {
             <p><b>Gecikmiş borcun var.</b> <span className="text-metin/85">Ödeyene kadar kumar oynayamaz, muz gönderemezsin; gelirinin yarısı otomatik borca gider.</span></p>
           </div>
         )}
-        <p className="text-xs font-medium uppercase tracking-wide text-silik">{gec ? 'Kalan borç' : 'Şimdi ödersen'}</p>
+        <p className="text-xs font-medium text-silik">{gec ? 'Kalan borç' : 'Şimdi ödersen'}</p>
         <Muz miktar={o.kalan} boyut={28} className={cn('mt-1 font-display text-4xl font-semibold', gec && 'text-kirmizi')} />
         <Ilerleme oran={toplam > 0 ? o.odenen / toplam : 0} yukseklik={6} className="mt-4" renk="var(--color-yesil)" />
         <div className="mt-4 flex flex-col gap-2 border-t border-cizgi pt-4">

@@ -7,14 +7,14 @@
 import { ANIMASYON_PAYI_MS } from '../../lib/akis.js';
 import { ayarGetir } from '../../lib/ayarlar.js';
 import {
-  BIRLESTIRME_ADEDI, BIRLESTIRME_SINIRI, birlestir as birlestirKartlar, birlestirilebilirAdet, birlestirilebilirMi,
-  toptanBirlestir, toptanBirlestirOnizleme, ustNadirlik,
+  BIRLESTIRME_ADEDI, BIRLESTIRME_SINIRI, birlestir as birlestirKartlar, birlestirilebilirAdet,
+  toptanBirlestir, toptanBirlestirOnizleme,
 } from '../../lib/birlestirme.js';
 import {
   bakiye, SERI_KORUYUCU, trGunBaslangici,
 } from '../../lib/ekonomi.js';
 import {
-  adet as esyaAdedi, envanter as envanterOku, etkinEtkiler, hareketToplami, serbestEnvanter,
+  adet as esyaAdedi, envanter as envanterOku, etkinEtkiler, hareketToplami, kilitliAdetler, serbestEnvanter,
 } from '../../lib/envanter.js';
 import { puanSatiri } from '../../lib/envanter-gorunum.js';
 import {
@@ -24,14 +24,18 @@ import {
 import { etkinlikFiyati } from '../../lib/etkinlik.js';
 import { kasaOlaylari } from '../../lib/gorev-bilesen.js';
 import {
-  COKLU_ACMA, garantiDurumu, HEDIYE_GUNLUK, hediyeEt, KARTLAR, kartDegeri, kartGetir, kartMi, kartSat, KASA_ICERIKLERI,
-  KASA_KIMLIKLERI, kasaAc, koleksiyon, kopyalariSat, NADIRLIK_SIRASI, NADIRLIKLER, PARLAK_CARPANI, PARLAK_SANS,
+  COKLU_ACMA, garantiDurumu, HEDIYE_GUNLUK, hediyeEt, KARTLAR, kartDegeri, kartGetir, kartMi, kartSahibiMi, kartSat,
+  KASA_ICERIKLERI, KASA_KIMLIKLERI, kasaAc, koleksiyon, kopyalariSat, NADIRLIK_SIRASI, NADIRLIKLER, paragonKimlik, PARLAK_CARPANI, PARLAK_SANS,
   sonucNadirligi, toptanOnizleme, toptanSat,
 } from '../../lib/kasalar.js';
 import {
   rolSatilabilirMi, satinAl, urunGetir, urunler,
 } from '../../lib/magaza.js';
 import { rozetRoluVer } from '../../lib/rozet-rol.js';
+import { maymunMu } from '../../lib/maymun.js';
+import {
+  BOSS_TAVAN_YUZDE, bossBonusuYuzde, DERECE_TAVANI, paragonlar,
+} from '../../lib/paragon.js';
 import { setDurumlari, setOduluAl } from '../../lib/setler.js';
 import { uyeOzeti } from '../gorsel.js';
 import {
@@ -173,16 +177,9 @@ function odulOzeti(b, odul) {
 
 /** Birleştirme sonuçlarını kart başına gruplar (komuttaki birlestirmeSatirlari gibi). */
 function birlestirmeGruplari(b, sonuclar) {
-  const gruplar = new Map();
-  for (const s of sonuclar) {
-    const g = gruplar.get(s.kart.kimlik) ?? {
-      ...nesneOzeti(b, s.kart), nadirlik: s.kart.nadirlik, adet: 0, yeni: false,
-    };
-    g.adet += 1;
-    g.yeni ||= s.yeniKart;
-    gruplar.set(s.kart.kimlik, g);
-  }
-  return [...gruplar.values()];
+  return sonuclar.map((s) => ({
+    ...nesneOzeti(b, s.kart), nadirlik: s.kart.nadirlik, paragon: true, adet: s.kac, yeni: s.yeniKart, derece: s.derece, onceki: s.onceki,
+  }));
 }
 
 /** Her karttan birini bırakıp kopyaları satmanın önizlemesi (yazmadan). */
@@ -191,7 +188,7 @@ function kopyaOnizleme(sahip) {
   let tutar = 0;
   for (const [kimlik, n] of Object.entries(sahip)) {
     const kart = kartGetir(kimlik);
-    if (!kart || n < 2) continue;
+    if (!kart || kart.paragon || n < 2) continue; // Paragon satılamaz
     adet += n - 1;
     tutar += (n - 1) * kartDegeri(kart);
   }
@@ -361,12 +358,13 @@ export const rotalar = [
       const etkiler = etkinEtkiler(b.db, b.guildId, b.kullaniciId);
 
       const serbest = serbestEnvanter(b.db, b.guildId, b.kullaniciId); // çalışmaya kilitli maymun satılmaz
+      // Paragon satılamaz: toptan satışta yalnız kasa nadirlikleri.
       const nadirlikToptan = Object.fromEntries(NADIRLIK_SIRASI.map((n) => [n, toptanOnizleme(serbest, n)]));
-      const birlestirme = toptanBirlestirOnizleme(sahip);
+      const birlestirme = toptanBirlestirOnizleme(serbest, sahip);
 
       return {
         kasalar: KASA_KIMLIKLERI.map((k) => ({ ...nesneOzeti(b, esyaGetir(k)), adet: sahip[k] ?? 0 })),
-        // Normal ve parlak sürümler ayrı kimlikle: { 'kart-quincy': 2, 'parlak:kart-quincy': 1 }.
+        // Normal, parlak ve Paragon sürümler ayrı kimlikle: { 'kart-quincy': 2, 'parlak:kart-quincy': 1, 'paragon:kart-quincy': 1 }.
         kartlar: Object.fromEntries(Object.entries(sahip).filter(([k]) => kartMi(k))),
         rozetler: rozetler(b.db, b.guildId, b.kullaniciId).reverse().map((r) => nesneOzeti(b, r)),
         seriKoruyucu: sahip[SERI_KORUYUCU] ?? 0,
@@ -386,10 +384,21 @@ export const rotalar = [
           ...birlestirme,
           adet: BIRLESTIRME_ADEDI,
           sinir: BIRLESTIRME_SINIRI,
-          // Karttan kaç kez birleştirilebilir (son kopya hep kalır) ve bir üst nadirlik.
+          // Karttan kaç birleştirme yapılabilir (Paragon ya da +1 derece; kilitli maymun kopyası sayılmaz).
           kartlar: Object.fromEntries(KARTLAR
-            .filter((k) => birlestirilebilirAdet(sahip[k.kimlik] ?? 0) > 0)
-            .map((k) => [k.kimlik, { kez: birlestirilebilirAdet(sahip[k.kimlik]), ust: ustNadirlik(k.nadirlik) }])),
+            .map((k) => [k, birlestirilebilirAdet(serbest[k.kimlik], sahip[paragonKimlik(k.kimlik)])])
+            .filter(([, kez]) => kez > 0)
+            .map(([k, kez]) => [k.kimlik, { kez, derece: sahip[paragonKimlik(k.kimlik)] ?? 0 }])),
+          dereceTavani: DERECE_TAVANI,
+          // Çalışan ya da seferdeki maymunun kilitli kopyaları: birleştirmeye girmez.
+          kilitli: kilitliAdetler(b.db, b.guildId, b.kullaniciId),
+        },
+        // Paragon gücü: dereceler, maymun bonusu, boss hasar bonusu (lib/paragon.js).
+        paragon: {
+          dereceTavani: DERECE_TAVANI,
+          bossYuzde: bossBonusuYuzde(sahip),
+          bossTavanYuzde: BOSS_TAVAN_YUZDE,
+          liste: paragonlar(sahip, maymunMu),
         },
         parlakCarpani: PARLAK_CARPANI,
         hediye: { gunluk: HEDIYE_GUNLUK, kalan: Math.max(0, HEDIYE_GUNLUK - bugun) },
@@ -454,9 +463,9 @@ export const rotalar = [
 
       let sonuc;
       if (toptan) {
-        sonuc = toptanBirlestirOnizleme(envanterOku(b.db, b.guildId, b.kullaniciId)).birlestirme > 0
+        sonuc = toptanBirlestirOnizleme(serbestEnvanter(b.db, b.guildId, b.kullaniciId), envanterOku(b.db, b.guildId, b.kullaniciId)).birlestirme > 0
           ? toptanBirlestir(b.db, { guildId: b.guildId, kullaniciId: b.kullaniciId })
-          : { ok: false, sebep: `Birleştirilecek kopyan yok: her karttan 1 kopya kalacak şekilde ${BIRLESTIRME_ADEDI}'li grup gerekir.` };
+          : { ok: false, sebep: `Birleştirilecek kopyan yok: aynı karttan ${BIRLESTIRME_ADEDI} serbest kopya gerekir (derecesi ${DERECE_TAVANI} olan Paragon yükselmez).` };
       } else {
         if (!kartMi(kimlik)) hata('Böyle bir kart yok.');
         sonuc = birlestirKartlar(b.db, {
@@ -471,13 +480,11 @@ export const rotalar = [
       basarili(sonuc);
       if (sonuc.yeniKart > 0) b.gorev([{ tur: 'kart-yeni', miktar: sonuc.yeniKart }]);
 
-      const ust = !toptan && birlestirilebilirMi(kimlik) ? NADIRLIKLER[ustNadirlik(sonuc.kaynak.nadirlik)] : null;
       return {
         harcanan: sonuc.harcanan,
-        birlestirme: sonuc.sonuclar.length,
+        birlestirme: sonuc.sonuclar.reduce((t, s) => t + s.kac, 0),
         yeniKart: sonuc.yeniKart,
         kaynak: toptan ? null : nesneOzeti(b, sonuc.kaynak),
-        ustNadirlik: ust ? { ad: ust.ad, simge: ust.simge } : null,
         sonuclar: birlestirmeGruplari(b, sonuc.sonuclar),
       };
     },
@@ -598,10 +605,8 @@ export const rotalar = [
           ad: d.set.ad,
           simge: d.set.simge,
           tur: d.set.tur,
-          // Kartın normal ya da parlak sürümü yeterli (kartSahibiMi ile aynı).
-          kartlar: d.set.kartlar.map((k) => ({
-            kimlik: k, sahip: (sahip[k] ?? 0) > 0 || (sahip[`parlak:${k}`] ?? 0) > 0,
-          })),
+          // Kartın normal, parlak ya da Paragon sürümü yeterli; Paragon setinde yalnız Paragon.
+          kartlar: d.set.kartlar.map((k) => ({ kimlik: k, sahip: kartSahibiMi(sahip, k) })),
           sahip: d.sahip,
           toplam: d.toplam,
           tamam: d.tamam,

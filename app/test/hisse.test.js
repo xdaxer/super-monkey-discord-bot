@@ -7,7 +7,7 @@ import { bakiye, ekle, TURLER } from '../lib/ekonomi.js';
 import {
   al, DONUS_HIZI, duyurulacakHaberler, fiyatGecmisi, guncelFiyat, guncelle, HABER_MAX, HABER_MIN, haberDuyuruldu,
   hissedeKilitli, ISLEM_BEKLEME_MS, KISI_BASI_ADET, liste, portfoy, sat, SIRKETLER, sirketBul, sonrakiFiyat, 
-  normal, taban, tavan, TELAFI_ADIM, haberUret, ADIM_MS, SAKLAMA_MS, EGILIM_BASLANGICI, emirEtkisi, EMIR_ETKI_SINIRI, egilim, endeks, habersizMi,
+  normal, taban, tavan, TELAFI_ADIM, haberUret, ADIM_MS, SAKLAMA_MS, EGILIM_BASLANGICI, emirEtkisi, egilim, endeks, habersizMi,
 } from '../lib/hisse.js';
 import { fiyatGrafigi, metinOzeti, ozet } from '../lib/hisse-grafik.js';
 import { siralama } from '../lib/siralamalar.js';
@@ -302,8 +302,8 @@ describe('al / sat', () => {
     assert.equal(p.pozisyonlar[0].adet, 10);
     assert.equal(p.pozisyonlar[0].maliyet, toplam);
     assert.equal(p.pozisyonlar[0].ortalama, toplam / 10);
-    // Alım fiyatı yukarı iter: log-fiyat tutar / derinlik kadar.
-    assert.ok(Math.abs(guncelFiyat(db, G, 'MUZC') - 200 * Math.exp(2000 / MUZC.derinlik)) < 1e-9);
+    // Alım fiyatı yukarı iter: her hisse 1/fiyat'ı 1/derinlik azaltır.
+    assert.ok(Math.abs(guncelFiyat(db, G, 'MUZC') - 1 / (1 / 200 - 10 / MUZC.derinlik)) < 1e-9);
   });
 
   it('tutar ile alım: komisyon dahil tutarı aşmaz', () => {
@@ -385,33 +385,61 @@ describe('al / sat', () => {
     assert.equal(hissedeKilitli(db, G), 0);
   });
 
-  it('al-hemen-sat komisyon ve kayma kadar zarardır (emir etkisiyle kâr basılamaz)', () => {
+  it('al-hemen-sat yalnız komisyon kadar zarardır; fiyat başladığı yere döner', () => {
     const db = hazir(A);
     fiyatKoy(db, 'MUZC', 200);
     al(db, { ...ortak(), sembol: 'MUZC', adet: 100 });
     assert.ok(guncelFiyat(db, G, 'MUZC') > 200);
     const s = sat(db, { ...ortak(A, T0 + 60_000), sembol: 'MUZC', hepsi: true });
     assert.ok(s.kar < 0);
-    // ~21.000 × %1 alışta ve satışta ≈ 420; satış yükselmiş fiyattan
-    // hesaplandığı için fiyatı başladığı yerin biraz altına iter (~%1): ≈ 530.
+    // Alış ve satış aynı eğri parçasından (~21.072 muz) dolar: kayıp 2 × 211 komisyon.
     const kayip = 1_000_000 - bakiye(db, G, A);
-    assert.ok(kayip >= 420 && kayip <= 560, String(kayip));
-    const son = guncelFiyat(db, G, 'MUZC');
-    assert.ok(son < 200 && son > 196, String(son));
+    assert.ok(kayip >= 420 && kayip <= 424, String(kayip));
+    assert.ok(Math.abs(guncelFiyat(db, G, 'MUZC') - 200) < 1e-6);
   });
 
-  it('yüklü emir fiyatı belirgin oynatır, sınırda kesilir; emri bölmek kazandırmaz', () => {
-    // 10.000 muzluk MUZC alımı ~%5, 100.000 muzluk SMTK ~%13; çok büyük emir sınırda kesilir.
-    assert.ok(Math.abs(emirEtkisi(MUZC, 200, 50, 'al').etki - 0.05) < 1e-9);
-    assert.equal(emirEtkisi(MUZC, 200, 250, 'al').etki, EMIR_ETKI_SINIRI);
-    assert.ok(Math.abs(emirEtkisi(SIRKETLER[5], 1000, 100, 'sat').etki + 100_000 / SIRKETLER[5].derinlik) < 1e-9);
-    assert.equal(emirEtkisi(MUZC, 200, 1_000_000, 'al').etki, EMIR_ETKI_SINIRI);
-    // Tek emir ile iki yarım emir aynı ortalamaya gelir (doğrusal etki).
-    const tek = emirEtkisi(MUZC, 200, 1000, 'al');
-    const ilk = emirEtkisi(MUZC, 200, 500, 'al');
-    const ikinci = emirEtkisi(MUZC, ilk.sonFiyat, 500, 'al');
-    const bolunmus = (500 * ilk.ortalama + 500 * ikinci.ortalama) / 1000;
-    assert.ok(bolunmus >= tek.ortalama - 1e-6, `${bolunmus} < ${tek.ortalama}`);
+  it('parça parça alıp hepsini tek emirde satmak kâr ettirmez (pompala-sat açığı, 2026-11-01)', () => {
+    // Eski modelde (tek emirde en çok ±0,25 log) bu döngü aynı adımda ~78.000 muz kazandırıyordu.
+    const db = hazir(A);
+    fiyatKoy(db, 'SIML', 400);
+    let t = T0;
+    const alis = [al(db, { ...ortak(A, t), sembol: 'SIML', adet: 200 })];
+    for (let i = 0; i < 8; i += 1) {
+      t += ISLEM_BEKLEME_MS;
+      alis.push(al(db, { ...ortak(A, t), sembol: 'SIML', adet: 30 }));
+    }
+    assert.ok(alis.every((r) => r.ok));
+    assert.ok(guncelFiyat(db, G, 'SIML') > 900);
+    const s = sat(db, { ...ortak(A, t + ISLEM_BEKLEME_MS), sembol: 'SIML', hepsi: true });
+    assert.equal(s.ok, true);
+    // Hepsi aynı adımda: fiyat başladığı yere döner, kayıp komisyonlardır.
+    assert.ok(Math.abs(guncelFiyat(db, G, 'SIML') - 400) < 1e-6);
+    const komisyonlar = alis.reduce((k, r) => k + r.komisyon, 0) + s.komisyon;
+    const kayip = 1_000_000 - bakiye(db, G, A);
+    assert.ok(kayip >= komisyonlar - 10 && kayip <= komisyonlar + 10, `${kayip} / ${komisyonlar}`);
+  });
+
+  it('emir eğrisi: küçük emir ≈ tutar / derinlik, bölmek sonucu değiştirmez, sınırın ötesi sınırdan dolar', () => {
+    const SMTK = SIRKETLER[5];
+    // 10.000 muzluk MUZC alımı ~%5, 100.000 muzluk SMTK satışı ~%12.
+    assert.ok(Math.abs(emirEtkisi(MUZC, 200, 50, 'al').etki + Math.log1p(-0.05)) < 1e-9);
+    assert.ok(Math.abs(emirEtkisi(SMTK, 1000, 100, 'sat').etki + Math.log1p(100_000 / SMTK.derinlik)) < 1e-9);
+    // Tek emir ile iki yarım emir aynı tutara ve aynı son fiyata gelir.
+    const tek = emirEtkisi(MUZC, 200, 400, 'al');
+    const ilk = emirEtkisi(MUZC, 200, 200, 'al');
+    const ikinci = emirEtkisi(MUZC, ilk.sonFiyat, 200, 'al');
+    assert.ok(Math.abs(200 * ilk.ortalama + 200 * ikinci.ortalama - 400 * tek.ortalama) < 1e-6);
+    assert.ok(Math.abs(ikinci.sonFiyat - tek.sonFiyat) < 1e-9);
+    // Aynı adet geri satılınca fiyat ve tutar yerine döner.
+    const geri = emirEtkisi(MUZC, tek.sonFiyat, 400, 'sat');
+    assert.ok(Math.abs(geri.sonFiyat - 200) < 1e-9);
+    assert.ok(Math.abs(geri.ortalama - tek.ortalama) < 1e-9);
+    // Tavana kadar eğriden (200.000 × ln 3), kalanı tavandan; satışta kalan tabandan.
+    const buyuk = emirEtkisi(MUZC, 200, 1000, 'al');
+    assert.equal(buyuk.sonFiyat, tavan(MUZC));
+    const egride = MUZC.derinlik * (1 / 200 - 1 / tavan(MUZC));
+    assert.ok(Math.abs(buyuk.ortalama * 1000 - (MUZC.derinlik * Math.log(3) + (1000 - egride) * tavan(MUZC))) < 1e-6);
+    assert.equal(emirEtkisi(MUZC, 200, 10_000, 'sat').sonFiyat, taban(MUZC));
   });
 
   it('işlemler arası bekleme: 30 sn dolmadan reddedilir, sonra olur', () => {

@@ -42,7 +42,7 @@ function useIcerik({ o, kucuk }) {
     gorsel: (
       <div className="flex flex-col items-center gap-0.5">
         {Ikon && <Ikon className={cn(kucuk ? 'size-6' : 'size-7', kazanc ? 'text-yesil' : 'text-kirmizi')} />}
-        <span className={cn('sayi font-display font-bold leading-none', kucuk ? 'text-sm' : 'text-base', kazanc ? 'text-yesil' : 'text-kirmizi')}>
+        <span className={cn('sayi font-display font-semibold leading-none', kucuk ? 'text-sm' : 'text-base', kazanc ? 'text-yesil' : 'text-kirmizi')}>
           {kazanc ? '+' : '−'}{bicim(Math.abs(o.net))}
         </span>
       </div>
@@ -67,7 +67,6 @@ function Karo({ o, fark, yatay }) {
       <div
         tabIndex={0}
         className={cn('group relative flex flex-col items-center gap-1.5 overflow-hidden border-cizgi px-2.5 outline-none', yatay ? 'h-full w-[108px] border-r py-1.5' : 'border-b py-3')}
-        style={{ background: `radial-gradient(ellipse at 50% 115%, color-mix(in oklab, ${r} ${o.onemli ? 26 : 13}%, transparent), transparent 72%)` }}
       >
         <span className={cn('absolute', yatay ? 'inset-x-0 bottom-0 h-[3px]' : 'inset-y-0 left-0 w-[3px]')} style={{ background: r }} />
         {o.tur === 'kasa' && o.oge.parlak && <Sparkles className="absolute right-1.5 top-1.5 size-3.5 text-muz" />}
@@ -78,7 +77,7 @@ function Karo({ o, fark, yatay }) {
           <span className="truncate">{o.kullanici.ad}</span>
         </div>
         {/* Üzerine gelince: nereden düştüğü ve ne zaman (CSGOCases'teki gibi). */}
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zemin/85 px-2 text-center opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100 group-focus:opacity-100">
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zemin/85 px-2 text-center opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100">
           <Avatar uye={o.kullanici} boyut={yatay ? 22 : 28} />
           <span className="w-full truncate text-[12px] font-semibold">{o.kullanici.ad}</span>
           <span className="w-full truncate text-[11px] text-soluk">{altBilgi}</span>
@@ -161,7 +160,7 @@ export function AkisBari({ yatay = false }) {
 
 function Baslik({ yatay = false, ince = false }) {
   return (
-    <div className={cn('flex shrink-0 items-center justify-center gap-1.5 border-cizgi text-[11px] font-semibold uppercase tracking-[0.14em] text-soluk', ince ? '' : yatay ? 'w-9 border-r [writing-mode:vertical-rl] rotate-180' : 'h-14 border-b')}>
+    <div className={cn('flex shrink-0 items-center justify-center gap-1.5 border-cizgi text-[11px] font-semibold text-soluk', ince ? '' : yatay ? 'w-9 border-r [writing-mode:vertical-rl] rotate-180' : 'h-14 border-b')}>
       <span className="size-2 animate-pulse rounded-full bg-yesil" />
       Canlı
     </div>

@@ -68,6 +68,8 @@ export function uyelikleriEsitle(db, guildId, uyeler) {
  * @returns {{no: number, rolId: string, yuzde: number} | null}
  */
 export function uyelikKademesi(db, guildId, kullaniciId) {
+  // Etkinlik yarışmasında (lib/yarisma.js) Katıl buff'ı yok.
+  if (String(guildId).endsWith(':yarisma')) return null;
   // Varsayılan kapalı (SISTEMLER.uyelik); test bunu ayarlar.js ile karşılaştırır.
   if (!oku(db, guildId, 'sistem.uyelik', false)) return null;
   const roller = db

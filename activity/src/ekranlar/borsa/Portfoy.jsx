@@ -30,7 +30,7 @@ export default function Portfoy({ portfoy, komisyonYuzde, sec }) {
         <>
           <table className="hidden w-full text-sm sm:table">
             <thead>
-              <tr className="border-b border-cizgi text-xs uppercase tracking-wide text-silik">
+              <tr className="border-b border-cizgi text-xs text-silik">
                 <th className="py-2 text-left font-medium">Şirket</th>
                 <th className="py-2 text-right font-medium">Adet</th>
                 <th className="py-2 text-right font-medium">Ort. maliyet</th>

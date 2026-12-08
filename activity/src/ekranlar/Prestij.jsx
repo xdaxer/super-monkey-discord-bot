@@ -107,9 +107,9 @@ export default function Ekran() {
         <Amblem seviye={veri.seviye} maks={veri.maksPrestij} />
         <div className="flex flex-col gap-5">
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-silik">Muz kazanç çarpanın</p>
+            <p className="text-xs font-medium text-silik">Muz kazanç çarpanın</p>
             <p className="mt-1 flex items-baseline gap-3">
-              <span className="font-display text-5xl font-bold text-muz">{carpanMetni(veri.carpan)}</span>
+              <span className="font-display text-5xl font-semibold text-muz">{carpanMetni(veri.carpan)}</span>
               <Rozet tur="muz">{artis(veri.carpan)}</Rozet>
             </p>
             <p className="mt-2 text-sm text-soluk">Her prestij kalıcı +%{veri.carpanYuzde} kazandırır (en çok +%{veri.carpanYuzde * veri.maksPrestij}). Günlük ödül, sohbet, meslek, görev ve sefer muzuna ve çiftliklerin üretimine uygulanır; kumar, satış, faiz ve kasa ödülleri etkilenmez.</p>
@@ -166,13 +166,13 @@ export default function Ekran() {
         </div>
       </div>
 
-      <Pencere acik={Boolean(kutlama)} degisti={(a) => { if (!a) setKutlama(null); }} baslik={kutlama ? `Prestij ${kutlama.seviye}!` : ''}>
+      <Pencere acik={Boolean(kutlama)} degisti={(a) => { if (!a) setKutlama(null); }} baslik={kutlama ? `Prestij ${kutlama.seviye}` : ''}>
         {kutlama && (
           <div className="flex flex-col items-center gap-4 text-center">
             <Amblem seviye={kutlama.seviye} maks={veri.maksPrestij} boyut={220} />
             <p className="text-sm text-soluk">Muz kazancın artık <b className="sayi text-lg text-muz">{carpanMetni(kutlama.carpan)}</b> ({artis(kutlama.carpan)})</p>
             <div className="w-full rounded-xl border border-muz/30 bg-muz/[0.07] p-3 text-left text-sm">
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-silik">Yeni başlangıcın</p>
+              <p className="mb-2 text-xs font-medium text-silik">Yeni başlangıcın</p>
               <ul className="flex flex-col gap-1">
                 <li className="flex justify-between gap-3"><span className="text-soluk">Prestij ödülü</span><span className="inline-flex items-center gap-1.5"><Gorsel g={kutlama.kasa.gorsel} boyut={18} />{kutlama.kasa.ad}</span></li>
                 {kutlama.devir.muz > 0 && (
@@ -182,7 +182,7 @@ export default function Ekran() {
             </div>
             {kutlama.ozet.some((o) => o.miktar > 0) && (
               <div className="w-full rounded-xl border border-cizgi bg-zemin/40 p-3 text-left">
-                <p className="mb-2 text-xs font-medium uppercase tracking-wide text-silik">Sıfırlananlar</p>
+                <p className="mb-2 text-xs font-medium text-silik">Sıfırlananlar</p>
                 <ul className="flex flex-col gap-1 text-sm">
                   {kutlama.ozet.filter((o) => o.miktar > 0).map((o) => (
                     <li key={o.kod} className="flex justify-between gap-3"><span className="text-soluk">{o.ad}</span><span className="sayi">{bicim(o.miktar)} {o.birim}</span></li>

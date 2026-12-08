@@ -9,13 +9,16 @@ import { esyaGetir, rozetler } from '../../lib/esyalar.js';
 import { kartIzgarasi, puanSatiri } from '../../lib/envanter-gorunum.js';
 import { gorevBildir } from '../../lib/gorev-bilesen.js';
 import {
-  BIRLESTIRME_ADEDI, BIRLESTIRME_SINIRI, birlestir as birlestirKartlar, birlestirilebilirMi, toptanBirlestir,
-  toptanBirlestirOnizleme, ustNadirlik,
+  BIRLESTIRME_ADEDI, BIRLESTIRME_SINIRI, birlestir as birlestirKartlar, birlestirilebilirAdet, birlestirilebilirMi,
+  toptanBirlestir, toptanBirlestirOnizleme,
 } from '../../lib/birlestirme.js';
+import { maymunMu } from '../../lib/maymun.js';
+import { bossBonusuYuzde, DERECE_TAVANI, paragonlar } from '../../lib/paragon.js';
 import { emojiCozucu, satisOnayButonlari } from '../../lib/kasa-bilesen.js';
 import {
-  HEDIYE_GUNLUK, hediyeEdilirMi, hediyeEt, KARTLAR, kartDegeri, kartGetir, kartMi, kartSat, KASA_KIMLIKLERI,
-  koleksiyon, kopyalariSat, NADIRLIK_SIRASI, NADIRLIKLER, parlakKimlik, TOPTAN_HEPSI, toptanAyristir, toptanOnizleme,
+  devredilirKartMi, HEDIYE_GUNLUK, hediyeEdilirMi, hediyeEt, KART_NADIRLIKLERI, KARTLAR, kartDegeri, kartGetir, kartSat,
+  KASA_KIMLIKLERI, koleksiyon, kopyalariSat, NADIRLIK_SIRASI, NADIRLIKLER, PARAGON, paragonKimlik, parlakKimlik,
+  TOPTAN_HEPSI, toptanAyristir, toptanOnizleme,
 } from '../../lib/kasalar.js';
 import { odulAlindiMetni, setGorunumu } from '../../lib/set-bilesen.js';
 import { odulMetni, setDurumlari, setOduluAl } from '../../lib/setler.js';
@@ -34,7 +37,7 @@ export const data = new SlashCommandBuilder()
     .setName('kartlar').setDescription('Kart koleksiyonunu listeler.')
     .addStringOption((o) => o
       .setName('nadirlik').setDescription('Yalnız bir nadirlik')
-      .addChoices(...NADIRLIK_SIRASI.map((n) => ({ name: `${NADIRLIKLER[n].simge} ${NADIRLIKLER[n].ad}`, value: n }))))
+      .addChoices(...KART_NADIRLIKLERI.map((n) => ({ name: `${NADIRLIKLER[n].simge} ${NADIRLIKLER[n].ad}`, value: n }))))
     .addUserOption((o) => o.setName('uye').setDescription('Kimin (boşsa kendin)')))
   .addSubcommand((s) => s
     .setName('sat').setDescription('Kart satar: tek kart, bir nadirliğin hepsi ya da bütün kartlar.')
@@ -45,11 +48,11 @@ export const data = new SlashCommandBuilder()
   .addSubcommand((s) => s
     .setName('kopyalari-sat').setDescription('Her karttan birer tane bırakıp kopyaların hepsini satar.'))
   .addSubcommand((s) => s
-    .setName('birlestir').setDescription(`Aynı kartın ${BIRLESTIRME_ADEDI} kopyasını bir üst nadirlikten rastgele 1 karta çevirir.`)
+    .setName('birlestir').setDescription(`Aynı kartın ${BIRLESTIRME_ADEDI} kopyası → o kartın Paragon'u, Paragon varsa +1 derece.`)
     .addStringOption((o) => o
       .setName('kart').setDescription('Hangi kart — ya da listenin başındaki "Bütün uygun kopyalar"').setRequired(true).setAutocomplete(true))
     .addIntegerOption((o) => o
-      .setName('adet').setDescription('Kaç kez birleştirilsin (varsayılan 1)').setMinValue(1).setMaxValue(BIRLESTIRME_SINIRI)))
+      .setName('adet').setDescription('Kaç birleştirme (her biri 3 kopya; varsayılan 1)').setMinValue(1).setMaxValue(BIRLESTIRME_SINIRI)))
   .addSubcommand((s) => s
     .setName('hediye').setDescription(`Kasa ya da kart hediye eder (günde en çok ${HEDIYE_GUNLUK}).`)
     .addUserOption((o) => o.setName('uye').setDescription('Kime').setRequired(true))
@@ -85,17 +88,20 @@ export async function autocomplete(interaction) {
 
   // Çalışmaya kilitli maymun kopyası satış/hediye önerilerinde sayılmaz.
   const sahip = serbestEnvanter(veritabani(), interaction.guildId, interaction.user.id);
+  const tam = envanterOku(veritabani(), interaction.guildId, interaction.user.id);
   const birlestirme = odak.name === 'kart' && interaction.options.getSubcommand(false) === 'birlestir';
-  const uygun = birlestirme ? (kimlik) => birlestirilebilirMi(kimlik) && (sahip[kimlik] ?? 0) >= BIRLESTIRME_ADEDI
-    : odak.name === 'kart' ? kartMi : hediyeEdilirMi;
+  // Paragon satılamaz ve hediye edilemez: satış önerilerinde de yok.
+  const uygun = birlestirme
+    ? (kimlik) => birlestirilebilirMi(kimlik) && birlestirilebilirAdet(sahip[kimlik], tam[paragonKimlik(kimlik)]) > 0
+    : odak.name === 'kart' ? devredilirKartMi : hediyeEdilirMi;
 
   // Satışta listenin başı toptan seçenekler: bütün kartlar ve nadirlik başına.
   const toptan = [];
   if (birlestirme) {
-    const o = toptanBirlestirOnizleme(sahip);
+    const o = toptanBirlestirOnizleme(sahip, tam);
     if (o.birlestirme > 0) {
       toptan.push({
-        name: `🧩 Bütün uygun kopyalar — ${o.birlestirme} birleştirme (${o.harcanan} kopya), her karttan 1 kalır`,
+        name: `💠 Bütün uygun kopyalar — ${o.birlestirme} birleştirme (${o.harcanan} kopya)`,
         value: TOPTAN_HEPSI,
       });
     }
@@ -184,6 +190,16 @@ async function kartlar(interaction, db) {
     const sayi = kademe.filter((k) => sahip[k.kimlik] || sahip[parlakKimlik(k.kimlik)]).length;
     alanlar.push(...alanlaraBol(`${n.simge} ${n.ad} — ${sayi}/${kademe.length} · ${muz(n.deger)}/adet`, satirlar));
   }
+  if (!secilen || secilen === PARAGON) {
+    // Paragon: yalnız sahip olunanlar listelenir (63 gizli satır alan sınırını aşar).
+    const n = NADIRLIKLER[PARAGON];
+    const liste = paragonlar(sahip, maymunMu);
+    const satirlar = liste.length > 0
+      ? liste.map((p) => `${emoji(kartGetir(p.kimlik))} ${p.ad} · Derece **${p.derece}**${p.maymunYuzde ? ` · maymun +%${p.maymunYuzde.toLocaleString('tr-TR')}` : ''}`)
+      : [`Henüz yok. Aynı karttan ${BIRLESTIRME_ADEDI} kopya → \`/envanter birlestir\``];
+    const boss = bossBonusuYuzde(sahip);
+    alanlar.push(...alanlaraBol(`${n.simge} ${n.ad} — ${liste.length}/${KARTLAR.length}${boss > 0 ? ` · boss hasarı +%${boss.toLocaleString('tr-TR')}` : ''}`, satirlar));
+  }
 
   const kol = koleksiyon(db, interaction.guildId, hedef.id);
   const embed = gomu('bilgi', `🃏 ${hedef.username} — kart koleksiyonu ${kol.farkli}/${kol.toplam}`)
@@ -239,18 +255,12 @@ async function kopyalar(interaction, db) {
   await gorevBildir(interaction, [{ tur: 'kart-sat', miktar: sonuc.adet }]);
 }
 
-/** Birleştirme sonuçlarını satırlara döker: aynı kart tekrarlıysa ×n ile toplanır. */
+/** Birleştirme sonuçlarını satırlara döker: her kaynak kart için bir Paragon satırı (derece değişimiyle). */
 function birlestirmeSatirlari(sonuclar, emoji) {
-  const gruplar = new Map();
-  for (const s of sonuclar) {
-    const g = gruplar.get(s.kart.kimlik) ?? { kart: s.kart, adet: 0, yeni: false };
-    g.adet += 1;
-    g.yeni ||= s.yeniKart;
-    gruplar.set(s.kart.kimlik, g);
-  }
-  return [...gruplar.values()].map((g) => {
-    const n = NADIRLIKLER[g.kart.nadirlik];
-    return `${n.simge} ${emoji(g.kart)} **${g.kart.ad}**${g.adet > 1 ? ` ×${g.adet}` : ''}${g.yeni ? ' · 🆕 **YENİ**' : ''}`;
+  const simge = NADIRLIKLER[PARAGON].simge;
+  return sonuclar.map((s) => {
+    const derece = s.yeniKart ? `derece **${s.derece}** · 🆕 **YENİ**` : `derece ${s.onceki} → **${s.derece}**`;
+    return `${simge} ${emoji(s.kart)} **${s.kart.ad}** · ${derece}${s.derece >= DERECE_TAVANI ? ' (en üst)' : ''}`;
   });
 }
 
@@ -261,9 +271,9 @@ async function birlestir(interaction, db) {
   const toptan = kimlik === TOPTAN_HEPSI;
 
   const sonuc = toptan
-    ? (toptanBirlestirOnizleme(envanterOku(db, interaction.guildId, kullaniciId)).birlestirme > 0
+    ? (toptanBirlestirOnizleme(serbestEnvanter(db, interaction.guildId, kullaniciId), envanterOku(db, interaction.guildId, kullaniciId)).birlestirme > 0
       ? toptanBirlestir(db, { guildId: interaction.guildId, kullaniciId })
-      : { ok: false, sebep: `Birleştirilecek kopyan yok: her karttan 1 kopya kalacak şekilde ${BIRLESTIRME_ADEDI}'li grup gerekir.` })
+      : { ok: false, sebep: `Birleştirilecek kopyan yok: aynı karttan ${BIRLESTIRME_ADEDI} serbest kopya gerekir.` })
     : birlestirKartlar(db, {
       guildId: interaction.guildId, kullaniciId, kimlik, adet: interaction.options.getInteger('adet') ?? 1,
     });
@@ -276,8 +286,7 @@ async function birlestir(interaction, db) {
   const kaynak = toptan
     ? `**${sonuc.harcanan} kopya**`
     : `${sonuc.harcanan} × ${emoji(sonuc.kaynak)} **${sonuc.kaynak.ad}**`;
-  const ust = toptan ? '' : ` (${NADIRLIKLER[ustNadirlik(sonuc.kaynak.nadirlik)].simge} ${NADIRLIKLER[ustNadirlik(sonuc.kaynak.nadirlik)].ad})`;
-  await gizli(interaction, `🧩 ${kaynak} birleştirildi${ust}:\n${satirlar.join('\n')}`.slice(0, 2000));
+  await gizli(interaction, `💠 ${kaynak} birleştirildi:\n${satirlar.join('\n')}`.slice(0, 2000));
   if (sonuc.yeniKart > 0) await gorevBildir(interaction, [{ tur: 'kart-yeni', miktar: sonuc.yeniKart }]);
 }
 

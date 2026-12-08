@@ -9,6 +9,7 @@ import { Bos, HataKutusu, Yukleniyor } from '@/components/Durumlar.jsx';
 import { Md } from '@/components/Md.jsx';
 import { Sekmeler } from '@/components/ui/sekmeler.jsx';
 import { useApi } from '@/lib/kancalar.js';
+import { git } from '@/lib/store.js';
 import { cn, tarih } from '@/lib/utils.js';
 import { Podyum } from './siralama/Podyum.jsx';
 
@@ -19,13 +20,19 @@ const IKON = {
 /** Darda ad ve değer alt alta (uzun değer adı kesmesin), genişte yan yana. */
 function Satir({ s }) {
   return (
-    <li className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5', s.ben ? 'border border-muz/35 bg-muz/[0.08]' : 'border border-transparent')}>
+    <li>
+      <button
+        type="button"
+        onClick={() => git('profil', s.ben ? {} : { kullanici: s.uye.id })}
+        className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-yuzey-3', s.ben ? 'border border-muz/35 bg-muz/[0.08]' : 'border border-transparent')}
+      >
       <span className="sayi w-8 shrink-0 text-center text-sm font-semibold text-silik">#{s.sira}</span>
       <Avatar uye={s.uye} boyut={36} />
       <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
         <span className={cn('min-w-0 truncate font-medium sm:flex-1', s.ben && 'text-muz')}>{s.uye.ad}{s.ben ? ' (sen)' : ''}</span>
         <span className="sayi text-[13px] text-soluk sm:shrink-0 sm:text-sm"><Md metin={s.degerMetni.replaceAll('**', '')} /></span>
       </div>
+      </button>
     </li>
   );
 }

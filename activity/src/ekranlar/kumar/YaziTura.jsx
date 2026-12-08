@@ -18,7 +18,7 @@ function ParaYuzu({ ikon: Ikon, ad, arka = false }) {
       <div className="absolute inset-3 rounded-full border-2 border-dashed border-muz-metin/30" />
       <div className="flex flex-col items-center gap-1 text-muz-metin">
         <Ikon className="size-14" strokeWidth={2} />
-        <span className="font-display text-sm font-bold tracking-[0.2em]">{ad}</span>
+        <span className="font-display text-sm font-semibold tracking-[0.2em]">{ad}</span>
       </div>
     </div>
   );
@@ -69,7 +69,7 @@ export default function YaziTura({ ctx }) {
           <div ref={golge} className="absolute bottom-3 h-4 w-32 rounded-full bg-black/60 opacity-50 blur-md" />
         </div>
         <div className="flex w-full max-w-sm flex-col gap-2">
-          <span className="text-center text-xs font-medium uppercase tracking-wider text-silik">Seçimin</span>
+          <span className="text-center text-xs font-medium text-silik">Seçimin</span>
           <div className="flex gap-2">{sec('yazi', Banana, 'Yazı')}{sec('tura', Crown, 'Tura')}</div>
         </div>
       </Sahne>

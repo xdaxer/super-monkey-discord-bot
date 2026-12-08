@@ -45,12 +45,12 @@ function Kart({ k, kapali }) {
           {k && (
             <>
               <div className="flex flex-col items-center gap-0.5 self-start leading-none">
-                <span className="sayi text-base font-bold sm:text-lg">{sayi}</span>
+                <span className="sayi text-base font-semibold sm:text-lg">{sayi}</span>
                 <TakimIkonu takim={takim} className="size-3.5 sm:size-4" />
               </div>
               <span className="absolute inset-0 grid place-items-center"><TakimIkonu takim={takim} className="size-7 sm:size-11" /></span>
               <div className="flex rotate-180 flex-col items-center gap-0.5 self-end leading-none">
-                <span className="sayi text-base font-bold sm:text-lg">{sayi}</span>
+                <span className="sayi text-base font-semibold sm:text-lg">{sayi}</span>
                 <TakimIkonu takim={takim} className="size-3.5 sm:size-4" />
               </div>
             </>
@@ -73,7 +73,7 @@ function El({
   return (
     <div className={cn('flex flex-col gap-3 rounded-2xl transition-colors', oynaniyor && '-m-2 bg-white/5 p-2 ring-2 ring-muz/60')}>
       <div className="flex items-center gap-2">
-        <span className="text-xs font-medium uppercase tracking-wider text-metin/60">{ad}</span>
+        <span className="text-xs font-medium text-metin/60">{ad}</span>
         {puan !== null && (
           <Rozet tur={vurgu === 'kaybeden' ? 'kirmizi' : vurgu === 'kazanan' ? 'yesil' : 'notr'} className="sayi bg-black/30 px-2.5 text-sm">{puan}</Rozet>
         )}
@@ -91,7 +91,7 @@ function El({
 }
 
 const SONUC_BASLIK = {
-  blackjack: 'Blackjack!', kazandi: 'Kazandın', kaybetti: 'Kurpiyer kazandı', berabere: 'Berabere', patladi: 'Geçtin, kaybettin',
+  blackjack: 'Blackjack', kazandi: 'Kazandın', kaybetti: 'Kurpiyer kazandı', berabere: 'Berabere', patladi: 'Geçtin, kaybettin',
 };
 const BOLUNMUS_BASLIK = { kazandi: 'Bölünmüş el: kazandın', kaybetti: 'Bölünmüş el: kaybettin', berabere: 'Bölünmüş el: başa baş' };
 const EL_SONUC = {

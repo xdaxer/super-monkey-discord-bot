@@ -61,7 +61,9 @@ describe('web API: boss', () => {
     assert.equal(g.veri.ben.hasar, 0);
     assert.equal(g.veri.ben.sira, null);
     assert.equal(g.veri.sonrakiSaldiri, 0);
-    assert.equal(g.veri.guc, 25);
+    // Nadir kart 1.500 puan → 1,1 × √1.500 ≈ 43 güç.
+    assert.equal(g.veri.koleksiyon, 1_500);
+    assert.equal(g.veri.guc, 43);
   }));
 
   it('saldır: hasar yazılır, sıralama dolar, ikinci saldırı dinlenme hatası verir', () => sunucuyla(async (s) => {

@@ -1,126 +1,140 @@
 /**
- * Kart birleştirme: aynı kartın 5 normal kopyası, bir üst nadirlikten rastgele
- * 1 karta dönüşür (Mitik birleştirilemez). Parlak kartlar birleştirilemez ve
- * birleştirmeden parlak kart çıkmaz: parlak yalnız kasadan gelir.
+ * Kart birleştirme: aynı kartın PARAGON_ADEDI (3) normal kopyası, o kartın
+ * Paragon sürümüne dönüşür (3 × Dart Maymunu → Paragon Dart Maymunu, derece 1).
+ * Elde Paragon varken her 3 kopya derecesini 1 artırır (en çok 100; envanter
+ * adedi derecedir). Paragon kasadan çıkmaz; tek yolu budur. Parlak ve Paragon
+ * kartlar birleştirilemez.
  *
- * Ekonomi gerekçesi (docs/para.md "Birleştirme"): 5 kopyanın satış değeri
- * her basamakta çıkacak kartın değerinden yüksektir (oran 1,20-1,33), yani
- * birleştirmek kopyaları satmaktan hep biraz kötüdür; muz yaratmaz, yalnız
- * kopyaları koleksiyon ilerlemesine çevirir.
+ * Ekonomi (docs/para.md "Paragon ve birleştirme"): Paragon satılamaz ve
+ * devredilemez (prestijde korunur), yani birleştirilen kopyaların satış değeri
+ * ekonomiden çıkar. Karşılığı Paragon gücü (lib/paragon.js), setler ve
+ * başarımlardır. 2026-11-06'ya kadar 5 kopya → bir üst nadirlikten rastgele
+ * kart idi; kullanıcı isteğiyle kaldırıldı.
  */
 
 import { islem } from './ekonomi.js';
-import { adet, envanter, esyaDus, esyaEkle, esyaHareketi } from './envanter.js';
 import {
-  kartGetir, KARTLAR, NADIRLIK_SIRASI, NADIRLIKLER, parlakKimlik, parlakMi, rastgeleKart,
+  adet, esyaDus, esyaEkle, esyaHareketi, serbestEnvanter,
+} from './envanter.js';
+import {
+  kartGetir, KARTLAR, PARAGON_ADEDI, paragonKimlik, paragonMi, parlakMi,
 } from './kasalar.js';
+import { DERECE_TAVANI } from './paragon.js';
 
-/** Bir birleştirme için gereken normal kopya sayısı. */
-export const BIRLESTIRME_ADEDI = 5;
+/** Bir Paragon için gereken normal kopya sayısı. */
+export const BIRLESTIRME_ADEDI = PARAGON_ADEDI;
 /** Tek komutta en çok birleştirme sayısı. */
 export const BIRLESTIRME_SINIRI = 50;
 
-/** Bir üst nadirlik; yoksa (Mitik) null. */
-export function ustNadirlik(nadirlik) {
-  return NADIRLIK_SIRASI[NADIRLIK_SIRASI.indexOf(nadirlik) + 1] ?? null;
-}
-
-/** Bir birleştirmenin değer oranı: 5 kopyanın değeri / çıkacak kartın değeri (hep > 1). */
-export function birlestirmeOrani(nadirlik) {
-  const ust = ustNadirlik(nadirlik);
-  if (!ust) return null;
-  return (NADIRLIKLER[nadirlik].deger * BIRLESTIRME_ADEDI) / NADIRLIKLER[ust].deger;
-}
-
-/** Birleştirilebilir kart mı (normal, Mitik değil)? */
+/** Birleştirilebilir kart mı (normal sürüm; parlak ve Paragon değil)? */
 export function birlestirilebilirMi(kimlik) {
-  const kart = kartGetir(kimlik);
-  return Boolean(kart) && !parlakMi(kimlik) && ustNadirlik(kart.nadirlik) !== null;
-}
-
-/** Bir karttan yapılabilecek birleştirme sayısı (son kopya hep kalır). */
-export function birlestirilebilirAdet(sahipAdet) {
-  return Math.max(0, Math.floor((sahipAdet - 1) / BIRLESTIRME_ADEDI));
-}
-
-/** Tek karttan `kac` birleştirme yapar; çağıran işlem içinde olmalı. */
-function birlestirYaz(db, { guildId, kullaniciId, kart, kac, rastgele, simdi }) {
-  const harcanan = kac * BIRLESTIRME_ADEDI;
-  // Son kopya hep kaldığı için kilitli maymun kopyası harcanmaz; yine de düşme başarısızsa hiçbir şey yazılmaz.
-  if (!esyaDus(db, guildId, kullaniciId, kart.kimlik, harcanan)) throw new Error(`Birleştirme için yeterli ${kart.ad} yok.`);
-  esyaHareketi(db, { guildId, kullaniciId, esya: kart.kimlik, adet: -harcanan, tur: 'birlestir', simdi });
-  const sonuclar = [];
-  for (let i = 0; i < kac; i += 1) {
-    const yeniKart = rastgeleKart(ustNadirlik(kart.nadirlik), rastgele);
-    // "Yeni": bu kartın normal ya da parlak sürümü daha önce yoktu.
-    const onceki = adet(db, guildId, kullaniciId, yeniKart.kimlik)
-      + adet(db, guildId, kullaniciId, parlakKimlik(yeniKart.kimlik));
-    const toplam = esyaEkle(db, guildId, kullaniciId, yeniKart.kimlik);
-    esyaHareketi(db, {
-      guildId, kullaniciId, esya: yeniKart.kimlik, adet: 1, tur: 'birlestir', karsiId: kart.kimlik, simdi,
-    });
-    sonuclar.push({ kart: yeniKart, adet: toplam, yeniKart: onceki === 0 });
-  }
-  return { kaynak: kart, harcanan, sonuclar };
+  return Boolean(kartGetir(kimlik)) && !parlakMi(kimlik) && !paragonMi(kimlik);
 }
 
 /**
- * Bir kartın normal kopyalarından `kac` kez birleştirir (her biri 5 kopya → 1 kart).
- * @returns {{ok: false, sebep: string} | {ok: true, kaynak: object, harcanan: number, sonuclar: Array<{kart: object, adet: number, yeniKart: boolean}>, yeniKart: number}}
+ * Serbest (kilitsiz) kopya sayısından yapılabilecek birleştirme sayısı;
+ * Paragon'un mevcut derecesi tavanı (100) aşmasın.
+ */
+export function birlestirilebilirAdet(serbestAdet, mevcutDerece = 0) {
+  const kopyadan = Math.floor((serbestAdet ?? 0) / BIRLESTIRME_ADEDI);
+  return Math.max(0, Math.min(kopyadan, DERECE_TAVANI - (mevcutDerece ?? 0)));
+}
+
+/** Tek karttan `kac` birleştirme yapar; çağıran işlem içinde olmalı. */
+function birlestirYaz(db, { guildId, kullaniciId, kart, kac, simdi }) {
+  const harcanan = kac * BIRLESTIRME_ADEDI;
+  // esyaDus kilitli kopyaları (çalışan/seferdeki maymun) saymaz; yetmezse hiçbir şey yazılmaz.
+  if (!esyaDus(db, guildId, kullaniciId, kart.kimlik, harcanan)) return null;
+  const paragon = kartGetir(paragonKimlik(kart.kimlik));
+  const onceki = adet(db, guildId, kullaniciId, paragon.kimlik);
+  if (onceki + kac > DERECE_TAVANI) return null;
+  const yeni = onceki === 0;
+  esyaHareketi(db, { guildId, kullaniciId, esya: kart.kimlik, adet: -harcanan, tur: 'birlestir', simdi });
+  const toplam = esyaEkle(db, guildId, kullaniciId, paragon.kimlik, kac);
+  esyaHareketi(db, {
+    guildId, kullaniciId, esya: paragon.kimlik, adet: kac, tur: 'birlestir', karsiId: kart.kimlik, simdi,
+  });
+  return {
+    kaynak: kart, harcanan, sonuclar: [{ kart: paragon, adet: toplam, derece: toplam, onceki, kac, yeniKart: yeni }],
+  };
+}
+
+/**
+ * Bir kartın normal kopyalarından `kac` Paragon yapar (her biri 3 kopya).
+ * @returns {{ok: false, sebep: string} | {ok: true, kaynak: object, harcanan: number, sonuclar: Array<{kart: object, adet: number, kac: number, yeniKart: boolean}>, yeniKart: number}}
  */
 export function birlestir(db, {
-  guildId, kullaniciId, kimlik, adet: kac = 1, rastgele = Math.random, simdi = Date.now(),
+  guildId, kullaniciId, kimlik, adet: kac = 1, simdi = Date.now(),
 }) {
   const kart = kartGetir(kimlik);
   if (!kart) return { ok: false, sebep: 'Böyle bir kart yok.' };
   if (parlakMi(kimlik)) return { ok: false, sebep: 'Parlak kartlar birleştirilemez.' };
-  if (!birlestirilebilirMi(kimlik)) return { ok: false, sebep: 'Mitik kartlar birleştirilemez: üstlerinde nadirlik yok.' };
+  if (paragonMi(kimlik)) return { ok: false, sebep: 'Paragon kartlar birleştirilemez: en üst nadirlik.' };
   if (!Number.isSafeInteger(kac) || kac < 1 || kac > BIRLESTIRME_SINIRI) {
     return { ok: false, sebep: `Birleştirme sayısı 1-${BIRLESTIRME_SINIRI} olmalı.` };
   }
 
   return islem(db, () => {
     const gereken = kac * BIRLESTIRME_ADEDI;
-    if (adet(db, guildId, kullaniciId, kimlik) < gereken) {
-      return { ok: false, sebep: `${kac} birleştirme için **${kart.ad}** kartından ${gereken} kopya gerekir (${BIRLESTIRME_ADEDI} kopya → 1 üst kart).` };
+    const mevcut = adet(db, guildId, kullaniciId, paragonKimlik(kart.kimlik));
+    if (mevcut + kac > DERECE_TAVANI) {
+      return {
+        ok: false,
+        sebep: mevcut >= DERECE_TAVANI
+          ? `**Paragon ${kart.ad}** zaten en yüksek derecede (${DERECE_TAVANI}).`
+          : `**Paragon ${kart.ad}** derece ${mevcut}; en çok ${DERECE_TAVANI - mevcut} derece daha yükselebilir.`,
+      };
     }
-    const sonuc = birlestirYaz(db, { guildId, kullaniciId, kart, kac, rastgele, simdi });
+    const sonuc = birlestirYaz(db, {
+      guildId, kullaniciId, kart, kac, simdi,
+    });
+    if (!sonuc) {
+      return {
+        ok: false,
+        sebep: `${kac} birleştirme için **${kart.ad}** kartından ${gereken} serbest kopya gerekir (${BIRLESTIRME_ADEDI} kopya → Paragon ya da +1 derece). Çalışan ya da seferdeki maymunun kopyası sayılmaz.`,
+      };
+    }
     return { ok: true, ...sonuc, yeniKart: sonuc.sonuclar.filter((s) => s.yeniKart).length };
   });
 }
 
-/** Toptan birleştirmenin yazmadan önizlemesi: kaç birleştirme, kaç kopya harcanır. */
-export function toptanBirlestirOnizleme(sahip) {
+/**
+ * Toptan birleştirmenin yazmadan önizlemesi. `serbest`: kilitsiz envanter
+ * (normal kopyalar), `sahip`: tam envanter (Paragon dereceleri).
+ */
+export function toptanBirlestirOnizleme(serbest, sahip = serbest) {
   let birlestirme = 0;
   for (const kart of KARTLAR) {
-    if (!birlestirilebilirMi(kart.kimlik)) continue;
-    birlestirme += birlestirilebilirAdet(sahip[kart.kimlik] ?? 0);
+    birlestirme += birlestirilebilirAdet(serbest[kart.kimlik], sahip[paragonKimlik(kart.kimlik)]);
   }
   return { birlestirme, harcanan: birlestirme * BIRLESTIRME_ADEDI };
 }
 
 /**
- * Bütün uygun kopyaları birleştirir: her karttan 1 kopya kalır, kalan kopyalar
- * 5'li gruplara bölünür. Başlangıçtaki envantere göre tek geçişte yapılır:
- * çıkan yeni kartlar aynı işlemde yeniden birleştirilmez (zincirleme olmaz).
+ * Bütün uygun kopyaları Paragon'a çevirir (ya da derecesini artırır): her
+ * kartın serbest kopyaları 3'lü gruplara bölünür, artan (1-2 kopya) kalır.
  */
-export function toptanBirlestir(db, {
-  guildId, kullaniciId, rastgele = Math.random, simdi = Date.now(),
-}) {
+export function toptanBirlestir(db, { guildId, kullaniciId, simdi = Date.now() }) {
   return islem(db, () => {
-    const sahip = envanter(db, guildId, kullaniciId);
+    const serbest = serbestEnvanter(db, guildId, kullaniciId);
     const sonuclar = [];
     let harcanan = 0;
     for (const kart of KARTLAR) {
-      if (!birlestirilebilirMi(kart.kimlik)) continue;
-      const kac = birlestirilebilirAdet(sahip[kart.kimlik] ?? 0);
+      const kac = birlestirilebilirAdet(serbest[kart.kimlik], adet(db, guildId, kullaniciId, paragonKimlik(kart.kimlik)));
       if (kac < 1) continue;
-      const y = birlestirYaz(db, { guildId, kullaniciId, kart, kac, rastgele, simdi });
+      const y = birlestirYaz(db, {
+        guildId, kullaniciId, kart, kac, simdi,
+      });
+      if (!y) continue;
       harcanan += y.harcanan;
       sonuclar.push(...y.sonuclar);
     }
     return {
-      ok: true, birlestirme: sonuclar.length, harcanan, sonuclar, yeniKart: sonuclar.filter((s) => s.yeniKart).length,
+      ok: true,
+      birlestirme: sonuclar.reduce((t, s) => t + s.kac, 0),
+      harcanan,
+      sonuclar,
+      yeniKart: sonuclar.filter((s) => s.yeniKart).length,
     };
   });
 }

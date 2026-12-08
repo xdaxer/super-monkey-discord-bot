@@ -46,10 +46,12 @@
   --color-destansi: #c084fc;
   --color-efsanevi: #fbbf24;
   --color-mitik: #f87171;
+  --color-paragon: #22d3ee;
 
   --radius-kart: 16px;
-  --shadow-kart: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 8px 24px -12px rgb(0 0 0 / 0.6);
-  --shadow-parilti: 0 0 0 1px rgb(255 212 59 / 0.35), 0 0 32px -6px rgb(255 212 59 / 0.45);
+  /* Koyu temada derinlik yüzey basamaklarından ve ince çizgiden gelir; gölge yok. */
+  --shadow-kart: none;
+  --shadow-parilti: 0 0 0 1px rgb(255 212 59 / 0.4);
 
   --animate-parla: parla 2.4s ease-in-out infinite;
   --animate-salla: salla 0.4s ease-in-out;
@@ -134,10 +136,6 @@
   }
   body {
     @apply bg-zemin text-metin font-sans text-[15px] leading-normal overflow-hidden;
-    /* Çok hafif sıcak ışık: düz siyah ekran hissini kırar. */
-    background-image:
-      radial-gradient(1200px 600px at 85% -10%, rgb(255 212 59 / 0.06), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, rgb(232 164 0 / 0.04), transparent 60%);
   }
   h1, h2, h3 {
     @apply font-display tracking-tight;
@@ -162,11 +160,10 @@
  */
 @utility sayi {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
 
 @utility yuzey-kart {
-  background: linear-gradient(180deg, var(--color-yuzey-2), var(--color-yuzey));
+  background: var(--color-yuzey);
   border: 1px solid var(--color-cizgi);
   border-radius: var(--radius-kart);
   box-shadow: var(--shadow-kart);
@@ -195,7 +192,12 @@
 
 /* Parlak kart görseli */
 @utility parlak {
-  filter: drop-shadow(0 0 4px #ffe066) drop-shadow(0 0 10px #ffd43b);
+  filter: drop-shadow(0 0 3px rgb(255 212 59 / 0.7));
+}
+
+/* Paragon kart görseli: Paragon nadirlik renginde (camgöbeği) hale */
+@utility paragon {
+  filter: drop-shadow(0 0 3px rgb(34 211 238 / 0.7));
 }
 
 /*

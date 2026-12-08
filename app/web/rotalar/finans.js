@@ -11,9 +11,9 @@ import {
 } from '../../lib/banka.js';
 import { bakiye, miktarAyristir } from '../../lib/ekonomi.js';
 import {
-  al, EMIR_ETKI_SINIRI, endeks, fiyatGecmisi, guncelle, ISLEM_BEKLEME_MS, KISI_BASI_ADET, KOMISYON_YUZDE, liste, portfoy, pozisyon,
+  al, endeks, fiyatGecmisi, guncelle, ISLEM_BEKLEME_MS, KISI_BASI_ADET, KOMISYON_YUZDE, liste, portfoy, pozisyon,
   saatlikOynaklik, sat,
-  sirketBul,
+  sirketBul, taban, tavan,
 } from '../../lib/hisse.js';
 import {
   aktifKredi, BORC_KESINTI_YUZDE, borcOzeti, CEZA_GUNLUK_YUZDE, CEZA_TAVAN_YUZDE, KREDI_MIN, KREDI_MIN_SEVIYE, krediAl, krediLimiti,
@@ -243,6 +243,8 @@ export const rotalar = [
           gecmis: fiyatGecmisi(b.db, b.guildId, sirket.sembol).map((n) => ({ saat: n.saat, fiyat: n.fiyat })),
           oynaklik: saatlikOynaklik(sirket),
           derinlik: sirket.derinlik,
+          taban: taban(sirket, simdi),
+          tavan: tavan(sirket, simdi),
           sahip: sahip.get(sirket.sembol) ?? 0,
         })),
         portfoy: {
@@ -263,7 +265,6 @@ export const rotalar = [
           toplamKar: p.toplamKar,
         },
         komisyonYuzde: KOMISYON_YUZDE,
-        etkiSiniri: EMIR_ETKI_SINIRI,
         kisiBasiAdet: KISI_BASI_ADET,
         beklemeMs: ISLEM_BEKLEME_MS,
         beklemeKalanMs: son === null ? 0 : Math.max(0, ISLEM_BEKLEME_MS - (simdi - son)),

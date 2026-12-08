@@ -280,13 +280,17 @@ describe('web envanter', () => {
       assert.equal(veri.kasalar.find((k) => k.kimlik === 'kasa-demir').adet, 1);
       assert.equal(veri.kartlar[kart(0)], 7);
       assert.equal(veri.koleksiyon.farkli, 2);
-      assert.equal(veri.koleksiyon.toplam, 126 / 2);
+      assert.equal(veri.koleksiyon.toplam, 63);
+      assert.deepEqual(veri.koleksiyon.kademeler.at(-1), { nadirlik: 'paragon', sahip: 0, toplam: 63 });
+      assert.equal(veri.toptan.nadirlikler.paragon, undefined); // Paragon satılamaz
+      assert.deepEqual(veri.paragon, { dereceTavani: 100, bossYuzde: 0, bossTavanYuzde: 100, liste: [] });
       assert.equal(veri.toptan.hepsi.adet, 8);
       assert.equal(veri.toptan.nadirlikler.siradan.adet, 7);
       assert.equal(veri.toptan.nadirlikler.siradan.tutar, 7 * 400);
       assert.equal(veri.kopyalar.adet, 6);
-      assert.equal(veri.birlestirme.kartlar[kart(0)].kez, 1);
-      assert.equal(veri.birlestirme.birlestirme, 1);
+      // 7 kopya: 3'lü iki grup → 2 Paragon.
+      assert.equal(veri.birlestirme.kartlar[kart(0)].kez, 2);
+      assert.equal(veri.birlestirme.birlestirme, 2);
       assert.deepEqual(veri.hediye, { gunluk: 10, kalan: 10 });
     } finally {
       await s.kapat();
@@ -357,33 +361,38 @@ describe('web envanter', () => {
     }
   });
 
-  it('birleştirme: tek kart, yetersiz kopya, hepsi, parlak/mitik reddi', async () => {
+  it('birleştirme: 3 kopya → Paragon, yetersiz kopya, hepsi, parlak/Paragon reddi', async () => {
     const s = await testSunucusu();
     try {
-      kartVer(s, kart(0), 3);
+      kartVer(s, kart(0), 2);
       const az = await s.istek('POST', '/api/envanter/birlestir', { kimlik: kart(0) });
       assert.equal(az.durum, 400);
 
-      kartVer(s, kart(0), 8); // 11 kopya: 2 birleştirme, 1 kalır.
+      kartVer(s, kart(0), 5); // 7 kopya: 2 Paragon, 1 kalır.
+      const ozet = await s.istek('GET', '/api/envanter');
+      assert.deepEqual(ozet.veri.birlestirme.kartlar[kart(0)], { kez: 2, derece: 0 });
+      assert.equal(ozet.veri.birlestirme.adet, 3);
       const r = await s.istek('POST', '/api/envanter/birlestir', { kimlik: kart(0), adet: 2 });
       assert.equal(r.durum, 200);
-      assert.equal(r.veri.harcanan, 10);
+      assert.equal(r.veri.harcanan, 6);
       assert.equal(r.veri.birlestirme, 2);
-      assert.equal(r.veri.ustNadirlik.ad, 'Nadir');
-      assert.equal(r.veri.sonuclar.reduce((t, g) => t + g.adet, 0), 2);
+      assert.deepEqual(r.veri.sonuclar.map((g) => [g.kimlik, g.nadirlik, g.adet, g.yeni, g.derece]), [[`paragon:${kart(0)}`, 'paragon', 2, true, 2]]);
       assert.equal(sahip(s, kart(0)), 1);
-
-      kartVer(s, kart(1), 6);
-      const hepsi = await s.istek('POST', '/api/envanter/birlestir', { kimlik: 'hepsi' });
-      assert.equal(hepsi.durum, 200);
-      assert.equal(hepsi.veri.harcanan, 5);
-      assert.equal((await s.istek('POST', '/api/envanter/birlestir', { kimlik: 'hepsi' })).durum, 400);
+      assert.equal(sahip(s, `paragon:${kart(0)}`), 2);
 
       const mitik = KARTLAR.find((k) => k.nadirlik === 'mitik').kimlik;
-      kartVer(s, mitik, 20);
-      assert.equal((await s.istek('POST', '/api/envanter/birlestir', { kimlik: mitik })).durum, 400);
+      kartVer(s, kart(1), 4);
+      kartVer(s, mitik, 3);
+      const hepsi = await s.istek('POST', '/api/envanter/birlestir', { kimlik: 'hepsi' });
+      assert.equal(hepsi.durum, 200);
+      assert.equal(hepsi.veri.harcanan, 6);
+      assert.equal(hepsi.veri.birlestirme, 2);
+      assert.equal(sahip(s, `paragon:${mitik}`), 1);
+      assert.equal((await s.istek('POST', '/api/envanter/birlestir', { kimlik: 'hepsi' })).durum, 400);
+
       kartVer(s, `parlak:${kart(2)}`, 20);
       assert.equal((await s.istek('POST', '/api/envanter/birlestir', { kimlik: `parlak:${kart(2)}` })).durum, 400);
+      assert.equal((await s.istek('POST', '/api/envanter/birlestir', { kimlik: `paragon:${kart(0)}` })).durum, 400);
     } finally {
       await s.kapat();
     }
@@ -428,7 +437,7 @@ describe('web setler', () => {
     try {
       const bos = await s.istek('GET', '/api/setler');
       assert.equal(bos.durum, 200);
-      assert.equal(bos.veri.setler.length, 12);
+      assert.equal(bos.veri.setler.length, 19);
       const askeri = bos.veri.setler.find((x) => x.kimlik === 'askeri-kuleler');
       assert.equal(askeri.sahip, 0);
       assert.equal(askeri.alinabilir, false);

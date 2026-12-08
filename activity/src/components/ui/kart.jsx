@@ -10,7 +10,7 @@ export function KartBaslik({ ikon: Ikon, baslik, aciklama, sag, className }) {
   return (
     <div className={cn('mb-4 flex items-start gap-3', className)}>
       {Ikon && (
-        <div className="grid size-9 shrink-0 place-items-center rounded-xl border border-cizgi bg-yuzey-3 text-muz">
+        <div className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-cizgi bg-yuzey-3 text-soluk">
           <Ikon className="size-[18px]" />
         </div>
       )}

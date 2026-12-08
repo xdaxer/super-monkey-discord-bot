@@ -43,7 +43,7 @@ const sec = (dizi) => dizi[Math.floor(Math.random() * dizi.length)];
 
 /** Katalogdaki BTD maymunları; büyükler sendika başkanı olur. */
 function maymunHavuzu() {
-  const kartlar = (useUygulama.getState().katalog?.kartlar ?? []).filter((k) => !k.parlak);
+  const kartlar = (useUygulama.getState().katalog?.kartlar ?? []).filter((k) => !k.parlak && !k.paragon);
   return {
     hepsi: kartlar,
     buyuk: kartlar.filter((k) => k.nadirlik === 'efsanevi' || k.nadirlik === 'mitik'),
@@ -83,7 +83,7 @@ function Maymun({ m, darbe = false }) {
   return (
     <div className={cn('relative flex flex-col items-center transition-[filter] duration-100', darbe && 'brightness-[2.2]')}>
       <span className={cn(
-        'whitespace-nowrap rounded-md border-2 border-muz-koyu bg-muz-acik px-1.5 py-0.5 font-display font-extrabold leading-none text-muz-metin shadow-md',
+        'whitespace-nowrap rounded-md border-2 border-muz-koyu bg-muz-acik px-1.5 py-0.5 font-display font-semibold leading-none text-muz-metin shadow-md',
         m.tur === 'baskan' ? 'text-[11px]' : 'text-[10px]',
       )}
       >
@@ -127,7 +127,7 @@ function Efekt({ e }) {
   if (e.tur === 'yazi') {
     return (
       <motion.div
-        className="pointer-events-none absolute z-50 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-display text-2xl font-extrabold text-muz drop-shadow-[0_2px_8px_rgb(0_0_0/0.8)]"
+        className="pointer-events-none absolute z-50 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-display text-2xl font-semibold text-muz drop-shadow-[0_2px_8px_rgb(0_0_0/0.8)]"
         style={konum}
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: [0.4, 1.25, 1], opacity: [0, 1, 1, 0] }}
@@ -142,7 +142,7 @@ function Efekt({ e }) {
     <div className="pointer-events-none absolute z-40" style={konum}>
       {e.tur === 'bonk' && <Sacilma />}
       <motion.span
-        className={cn('absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-display font-extrabold drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]', renk)}
+        className={cn('absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap font-display font-semibold drop-shadow-[0_2px_6px_rgb(0_0_0/0.8)]', renk)}
         initial={{ y: 0, scale: 0.6, opacity: 1, rotate: -8 }}
         animate={{ y: -38, scale: 1.15, opacity: 0, rotate: 6 }}
         transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -319,7 +319,7 @@ function Oyun({ bitti }) {
           ))}
         </div>
         {kombo > 0 && (
-          <motion.span key={kombo} initial={{ scale: 1.7, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} className="font-display text-lg font-extrabold text-muz">
+          <motion.span key={kombo} initial={{ scale: 1.7, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} className="font-display text-lg font-semibold text-muz">
             x{kombo} KOMBO
           </motion.span>
         )}
@@ -344,7 +344,7 @@ function Oyun({ bitti }) {
         ))}
         <div className="absolute inset-y-0 left-0 flex flex-col items-center justify-center gap-2 border-r-2 border-dashed border-muz/40 bg-muz/[0.07] text-muz" style={{ width: `${KAPI * 100}%` }}>
           <DoorOpen className="size-5" />
-          <span className="text-[9px] font-bold tracking-[0.3em] [writing-mode:vertical-rl]">ÇIKIŞ</span>
+          <span className="text-[9px] font-semibold tracking-[0.3em] [writing-mode:vertical-rl]">ÇIKIŞ</span>
         </div>
 
         {s.maymunlar.map((m) => (
@@ -384,11 +384,11 @@ function Oyun({ bitti }) {
               initial={{ scale: 0 }}
               animate={{ scale: [1, 1.18, 1], rotate: [-10, 10, -10] }}
               transition={{ duration: 0.7, repeat: Infinity }}
-              className="grid size-12 place-items-center rounded-full bg-muz text-muz-metin shadow-[0_0_28px_rgb(255_212_59/0.75)]"
+              className="grid size-12 place-items-center rounded-full bg-muz text-muz-metin"
             >
               {s.guc.tur === 'altin' ? <Banana className="size-6" /> : <Coins className="size-6" />}
             </motion.span>
-            <span className="whitespace-nowrap text-[10px] font-extrabold tracking-wider text-muz">{s.guc.tur === 'altin' ? 'ALTIN MUZ' : 'ZAM'}</span>
+            <span className="whitespace-nowrap text-[10px] font-semibold tracking-wider text-muz">{s.guc.tur === 'altin' ? 'ALTIN MUZ' : 'ZAM'}</span>
           </button>
         )}
 
@@ -398,7 +398,7 @@ function Oyun({ bitti }) {
 
         {sayim !== null && (
           <div className="pointer-events-none absolute inset-0 z-[100] grid place-items-center bg-zemin/50">
-            <motion.span key={sayim} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-display text-6xl font-extrabold text-muz drop-shadow-[0_4px_16px_rgb(0_0_0/0.8)]">
+            <motion.span key={sayim} initial={{ scale: 2.2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="font-display text-6xl font-semibold text-muz drop-shadow-[0_4px_16px_rgb(0_0_0/0.8)]">
               {sayim > 0 ? sayim : 'BASTIR!'}
             </motion.span>
           </div>
@@ -534,7 +534,7 @@ export function GrevKatmani() {
   if (!grev) return null;
 
   return (
-    <div role="alertdialog" aria-modal="true" aria-label="Maymun grevi" className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4 backdrop-blur-[2px]">
+    <div role="alertdialog" aria-modal="true" aria-label="Maymun grevi" className="fixed inset-0 z-[100] grid place-items-center overflow-y-auto bg-black/75 p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -553,7 +553,7 @@ export function GrevKatmani() {
               </motion.span>
             </div>
             <div className="flex flex-col gap-2">
-              <h2 className="font-display text-2xl font-bold">Grev var!</h2>
+              <h2 className="font-display text-2xl font-semibold">Grev var!</h2>
               <p className="text-base text-metin/90">Maymunlar kötü çalışma şartlarına dayanamadı ve grev yapıyor.</p>
             </div>
             <Yuruyus />
@@ -567,7 +567,7 @@ export function GrevKatmani() {
               <PartyPopper className="size-10" />
             </motion.div>
             <div className="flex flex-col gap-2">
-              <h2 className="font-display text-2xl font-bold">Grev bastırıldı!</h2>
+              <h2 className="font-display text-2xl font-semibold">Grev bastırıldı!</h2>
               <p className="text-base text-metin/90"><b className="sayi text-muz">{sonuc?.vurulan ?? 0}</b> maymun homurdanarak işbaşı yaptı.</p>
             </div>
             <Button tur="ana" boyut="lg" tam onClick={kapat}><Hammer />Çalışmaya dön</Button>
@@ -587,7 +587,7 @@ export function GrevKatmani() {
               <Megaphone className="size-10" />
             </motion.div>
             <div className="flex flex-col gap-2">
-              <h2 className="font-display text-2xl font-bold">Grev kazandı</h2>
+              <h2 className="font-display text-2xl font-semibold">Grev kazandı</h2>
               <p className="text-base text-metin/90">Maymunlar iş bıraktı, bütün enerjin gitti. Şarkıları bitene kadar susmayacaklar.</p>
             </div>
             <Yuruyus />

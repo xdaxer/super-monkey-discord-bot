@@ -41,10 +41,10 @@ function Ortada({ ikon: Ikon, baslik, children, donen = false }) {
   return (
     <div className="grid h-full place-items-center p-6">
       <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-        <div className="grid size-14 place-items-center rounded-2xl bg-gradient-to-b from-muz to-muz-koyu text-muz-metin shadow-[0_10px_30px_-10px_rgb(255_212_59/0.8)]">
+        <div className="grid size-14 place-items-center rounded-xl bg-muz text-muz-metin">
           <Ikon className={donen ? 'size-7 animate-spin' : 'size-7'} />
         </div>
-        <h1 className="font-display text-2xl font-bold">{baslik}</h1>
+        <h1 className="font-display text-2xl font-semibold">{baslik}</h1>
         {children}
       </div>
     </div>
@@ -77,6 +77,10 @@ function Acilis() {
       // Uzaklaştırılmış üye için ekonomi rotaları 403 döner: önce kim olduğuna bak.
       const ben = await api('/api/ben');
       useUygulama.getState().setKullanici({ ...useUygulama.getState().kullanici, yonetici: ben.yonetici });
+      if (ben.demo) useUygulama.getState().setDemoAralik(ben.demo);
+      useUygulama.getState().setYarisma(ben.yarisma ?? null);
+      // Yarışma yoksa ya da henüz başlamadıysa etkinlik modundan çık.
+      if (!ben.yarisma?.acik && !ben.yarisma?.bitti) useUygulama.getState().etkinlikAyarla(false);
       if (ben.uzak) {
         useUygulama.getState().setUzak(ben.uzak);
         setDurum({ tur: 'uzak' });

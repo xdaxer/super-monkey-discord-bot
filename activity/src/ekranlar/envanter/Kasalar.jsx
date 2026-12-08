@@ -74,7 +74,7 @@ export function Kasalar({ veri, yenile }) {
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
             {veri.rozetler.length > 0 && (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium uppercase tracking-wide text-silik">Rozetler</span>
+                <span className="text-xs font-medium text-silik">Rozetler</span>
                 {veri.rozetler.map((r) => <Ipucu key={r.kimlik} metin={r.ad}><span><Gorsel g={r.gorsel} boyut={28} /></span></Ipucu>)}
               </div>
             )}

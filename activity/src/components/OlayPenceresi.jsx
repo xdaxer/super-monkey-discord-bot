@@ -39,6 +39,7 @@ function olaylar(v) {
   const liste = [];
   for (const d of v.duyurular ?? []) liste.push({ anahtar: `duyuru-${d.id}`, tur: 'duyuru', veri: d });
   for (const e of v.etkinlikler ?? []) liste.push({ anahtar: `etkinlik-${e.id}`, tur: 'etkinlik', veri: e });
+  if (v.klanSira) liste.push({ anahtar: `klan-sira-${v.klanSira.id}`, tur: 'klanSira', veri: v.klanSira });
   if (v.bossSonuc) liste.push({ anahtar: `boss-sonuc-${v.bossSonuc.id}`, tur: 'bossSonuc', veri: v.bossSonuc });
   if (v.boss) liste.push({ anahtar: `boss-cikti-${v.boss.id}`, tur: 'boss', veri: v.boss });
   for (const h of v.haberler) liste.push({ anahtar: `haber-${h.id}`, tur: 'haber', veri: h });
@@ -48,6 +49,7 @@ function olaylar(v) {
 const SES = {
   duyuru: davetSesi,
   etkinlik: () => { gucSesi(); setTimeout(zaferSesi, 450); },
+  klanSira: gucSesi,
   boss: bossSesi, haber: haberSesi, bossSonuc: (o) => (o.durum === 'yenildi' ? zaferSesi() : kacisSesi()),
 };
 
@@ -57,14 +59,14 @@ export function DuyuruIcerik({ o, kapat }) {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <motion.div
-        initial={{ scale: 0.6, rotate: -8 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 14 }}
-        className="grid size-20 place-items-center rounded-3xl bg-gradient-to-b from-muz to-muz-koyu text-muz-metin shadow-[0_12px_40px_-10px_rgb(255_212_59/0.8)]"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="grid size-20 place-items-center rounded-2xl bg-muz text-muz-metin"
       >
         <Ikon className="size-10" strokeWidth={2.2} />
       </motion.div>
-      <p className="font-display text-xl font-bold">{o.baslik}</p>
+      <p className="font-display text-xl font-semibold">{o.baslik}</p>
       <Md metin={o.metin} className="text-base" />
       {o.gonderen && (
         <span className="flex items-center gap-2 text-xs text-silik"><Avatar uye={o.gonderen} boyut={18} />{o.gonderen.ad} · Yönetim</span>
@@ -86,14 +88,14 @@ function EtkinlikBasladi({ o, git, kapat }) {
   return (
     <div className="flex flex-col items-center gap-4 text-center">
       <motion.div
-        initial={{ scale: 0.5, rotate: -12 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 12 }}
-        className="grid size-24 place-items-center rounded-3xl bg-gradient-to-b from-muz to-muz-koyu text-muz-metin shadow-[0_12px_40px_-10px_rgb(255_212_59/0.8)]"
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: 'easeOut' }}
+        className="grid size-24 place-items-center rounded-2xl bg-muz text-muz-metin"
       >
         <Ikon className="size-12" strokeWidth={2.2} />
       </motion.div>
-      <p className="font-display text-2xl font-bold text-muz">{o.ad} başladı!</p>
+      <p className="font-display text-2xl font-semibold text-muz">{o.ad} başladı</p>
       <Md metin={o.etki} className="text-base" />
       <span className="text-sm text-soluk">Bitmesine <GeriSayim hedef={o.bitis} bitince="bitti" className="sayi text-metin" /></span>
       <div className="flex w-full gap-2">
@@ -111,7 +113,7 @@ function BossCikti({ o, git, kapat }) {
         <Gorsel g={o.gorsel} boyut={96} />
       </motion.div>
       {o.elit && <Rozet tur="kirmizi"><Star />Elit</Rozet>}
-      <p className="text-base"><b>{o.ad}</b> sunucuya saldırıyor! Herkes birlikte vurur; ne kadar vurursan o kadar muz.</p>
+      <p className="text-base"><b>{o.ad}</b> sunucuya saldırıyor. Herkes birlikte vurur; ne kadar vurursan o kadar muz.</p>
       <span className="text-xs text-soluk">Kaçmasına <GeriSayim hedef={o.bitis} bitince="kaçtı" className="sayi text-metin" /></span>
       <div className="flex w-full gap-2">
         <Button tur="tehlike" boyut="lg" tam onClick={() => git('boss')}><Swords />Savaşa git</Button>
@@ -131,10 +133,10 @@ function BossSonucu({ o, git, kapat }) {
       <Gorsel g={o.gorsel} boyut={72} className={yenildi ? 'opacity-60 grayscale' : ''} />
       <p className="text-base">
         {yenildi
-          ? <><b>{o.ad}</b> yenildi! Kazandığın ödüller hesabına geçti:</>
+          ? <><b>{o.ad}</b> yenildi. Kazandığın ödüller hesabına geçti:</>
           : <><b>{o.ad}</b> 48 saatte yenilemedi ve kaçtı. Katıldığın için teselli ödülün hesabına geçti:</>}
       </p>
-      <Muz miktar={o.muz} isaretli boyut={26} className="text-2xl font-bold" />
+      <Muz miktar={o.muz} isaretli boyut={26} className="text-2xl font-semibold" />
       {o.kasalar.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">
           {o.kasalar.map((k, i) => (
@@ -180,11 +182,32 @@ function Haber({ o, git, kapat }) {
   );
 }
 
+function KlanSirasi({ o, git, kapat }) {
+  return (
+    <div className="flex flex-col items-center gap-4 text-center">
+      <div className="grid size-20 place-items-center rounded-2xl bg-muz text-muz-metin"><Swords className="size-10" strokeWidth={2.2} /></div>
+      <div>
+        <p className="font-display text-2xl font-semibold">Sıra sizde</p>
+        <p className="mt-1 text-soluk">{o.rakip.ad} [{o.rakip.etiket}] hamlesini yaptı. Tur {o.tur}/{o.sinir}.</p>
+      </div>
+      <p className="text-sm text-soluk">
+        {o.bekleyen > 0 ? <>Emir bekleyen <b className="text-metin">{o.bekleyen}</b> birimin var. </> : null}
+        Süre <GeriSayim hedef={o.siraBitis} className="sayi font-semibold text-metin" /> sonra doluyor.
+      </p>
+      <div className="flex w-full gap-2">
+        <Button tur="ana" boyut="lg" tam onClick={() => git('klan')}><Swords />Savaşa git</Button>
+        <Button tur="hayalet" boyut="lg" tam onClick={kapat}>Sonra</Button>
+      </div>
+    </div>
+  );
+}
+
 const TURLER = {
+  klanSira: { baslik: () => 'Klan savaşı', ikon: () => Swords, Icerik: KlanSirasi },
   duyuru: { baslik: () => 'Bildirim', ikon: (o) => duyuruIkonu(o.ikon), Icerik: DuyuruIcerik },
-  etkinlik: { baslik: () => 'Etkinlik başladı!', ikon: () => PartyPopper, Icerik: EtkinlikBasladi },
-  boss: { baslik: () => 'Boss geldi!', ikon: () => Skull, Icerik: BossCikti },
-  bossSonuc: { baslik: (o) => (o.durum === 'yenildi' ? 'Boss yenildi!' : 'Boss kaçtı'), ikon: (o) => (o.durum === 'yenildi' ? PartyPopper : Footprints), Icerik: BossSonucu },
+  etkinlik: { baslik: () => 'Etkinlik başladı', ikon: () => PartyPopper, Icerik: EtkinlikBasladi },
+  boss: { baslik: () => 'Boss geldi', ikon: () => Skull, Icerik: BossCikti },
+  bossSonuc: { baslik: (o) => (o.durum === 'yenildi' ? 'Boss yenildi' : 'Boss kaçtı'), ikon: (o) => (o.durum === 'yenildi' ? PartyPopper : Footprints), Icerik: BossSonucu },
   haber: { baslik: () => 'Elindeki hisseden haber', ikon: () => Newspaper, Icerik: Haber },
 };
 

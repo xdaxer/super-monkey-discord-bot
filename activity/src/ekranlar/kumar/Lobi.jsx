@@ -66,7 +66,7 @@ const Kapak = {
   blackjack: () => (
     <div className="relative h-14 w-16">
       {[['A', '♠', -10, 'text-zemin'], ['K', '♥', 10, 'text-kirmizi-koyu']].map(([s, t, r, c], i) => (
-        <div key={s} className={cn('absolute top-0 flex h-14 w-10 flex-col items-center justify-center gap-0.5 rounded-md bg-metin text-base font-bold leading-none shadow-[0_6px_12px_-4px_rgb(0_0_0/0.7)]', c)} style={{ left: i * 22, transform: `rotate(${r}deg)` }}>
+        <div key={s} className={cn('absolute top-0 flex h-14 w-10 flex-col items-center justify-center gap-0.5 rounded-md bg-metin text-base font-semibold leading-none shadow-[0_6px_12px_-4px_rgb(0_0_0/0.7)]', c)} style={{ left: i * 22, transform: `rotate(${r}deg)` }}>
           {s}<TakimIkonu takim={t} className="size-3.5" />
         </div>
       ))}
@@ -115,11 +115,10 @@ export function Lobi({ oyunlar, veri, ac }) {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.04, duration: 0.25 }}
-            whileHover={{ y: -3 }}
             whileTap={{ scale: 0.98 }}
             className={cn('yuzey-kart group flex flex-col overflow-hidden text-left transition-colors hover:border-cizgi-guclu', suren && 'border-muz/40')}
           >
-            <div className="relative grid h-24 place-items-center border-b border-cizgi bg-[radial-gradient(ellipse_at_50%_120%,color-mix(in_oklab,var(--color-muz)_9%,transparent),transparent_70%)] sm:h-28">
+            <div className="relative grid h-24 place-items-center border-b border-cizgi sm:h-28">
               <Gorunum veri={veri} />
               {suren && <Rozet tur="muz" className="absolute left-2 top-2 sm:left-3 sm:top-3">Devam ediyor</Rozet>}
             </div>

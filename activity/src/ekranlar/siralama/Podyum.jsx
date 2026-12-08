@@ -29,9 +29,9 @@ function Basamak({ s, gecikme }) {
       <p className="sayi line-clamp-2 w-full text-balance text-center text-xs text-soluk"><Md metin={s.degerMetni.replaceAll('**', '')} /></p>
       <div
         className="mt-3 grid w-full place-items-start justify-items-center rounded-t-xl border border-b-0 pt-2"
-        style={{ height: m.yukseklik, borderColor: `color-mix(in oklab, ${m.renk} 45%, transparent)`, background: `linear-gradient(180deg, color-mix(in oklab, ${m.renk} 18%, transparent), transparent)` }}
+        style={{ height: m.yukseklik, borderColor: `color-mix(in oklab, ${m.renk} 45%, transparent)`, background: `color-mix(in oklab, ${m.renk} 12%, transparent)` }}
       >
-        <span className="font-display text-2xl font-bold" style={{ color: m.renk }}>{s.sira}</span>
+        <span className="font-display text-2xl font-semibold" style={{ color: m.renk }}>{s.sira}</span>
       </div>
     </motion.div>
   );

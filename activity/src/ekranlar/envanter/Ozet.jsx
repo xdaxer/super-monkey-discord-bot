@@ -12,18 +12,18 @@ export function Ozet({ veri }) {
   return (
     <div className="yuzey-kart grid gap-5 p-5 lg:grid-cols-[auto_1fr_2fr] lg:items-center lg:gap-8">
       <div>
-        <div className="text-xs font-medium uppercase tracking-wide text-silik">Koleksiyon puanı</div>
+        <div className="text-xs font-medium text-silik">Koleksiyon puanı</div>
         <Muz miktar={k.puan} boyut={24} className="mt-1 text-2xl font-semibold text-muz" />
       </div>
       <div>
-        <div className="flex items-baseline justify-between text-xs font-medium uppercase tracking-wide text-silik">
+        <div className="flex items-baseline justify-between text-xs font-medium text-silik">
           <span>Farklı kart</span>
           <span className="sayi text-sm normal-case text-metin">{k.farkli}<span className="text-silik">/{k.toplam}</span></span>
         </div>
         <Ilerleme oran={k.farkli / k.toplam} className="mt-2.5" />
         <div className="mt-1.5 text-xs text-soluk"><span className="sayi">{bicim(k.kartSayisi)}</span> kart toplam</div>
       </div>
-      <div className="grid grid-cols-5 gap-1.5 sm:gap-3">
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6 sm:gap-3">
         {[...nadirlikler].reverse().map((n) => {
           const kd = k.kademeler.find((x) => x.nadirlik === n.kimlik);
           const renk = nadirlikRengi(n.kimlik);

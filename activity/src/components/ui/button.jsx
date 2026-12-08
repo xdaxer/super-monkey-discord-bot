@@ -8,12 +8,12 @@ import { cn } from '@/lib/utils.js';
  * büyür; farede masaüstü yoğunluğu korunur. Basılınca hafifçe küçülür.
  */
 export const dugmeStili = cva(
-  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl font-medium transition-[background,color,box-shadow,transform,filter] duration-150 active:scale-[0.97] active:brightness-95 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
+  'relative inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] font-medium transition-[background,color,box-shadow,transform,filter] duration-150 active:scale-[0.97] active:brightness-95 disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       tur: {
-        ana: 'bg-muz text-muz-metin shadow-[0_1px_0_0_rgb(255_255_255/0.4)_inset,0_6px_20px_-8px_rgb(255_212_59/0.6)] hover:bg-muz-acik',
-        ikincil: 'border border-cizgi bg-yuzey-3 text-metin hover:border-cizgi-guclu hover:bg-[#2d2a24]',
+        ana: 'bg-muz text-muz-metin hover:bg-muz-acik',
+        ikincil: 'border border-cizgi bg-yuzey-3 text-metin hover:border-cizgi-guclu hover:bg-cizgi',
         hayalet: 'text-soluk hover:bg-yuzey-3 hover:text-metin',
         cizgili: 'border border-cizgi-guclu bg-transparent text-metin hover:bg-yuzey-3',
         basari: 'bg-yesil text-zemin hover:brightness-110',
@@ -36,7 +36,7 @@ export function Button({
   className, tur, boyut, tam, bekliyor = false, disabled, children, ...props
 }) {
   return (
-    <button type="button" className={cn(dugmeStili({ tur, boyut, tam }), className)} disabled={disabled || bekliyor} aria-busy={bekliyor || undefined} {...props}>
+    <button type="button" className={cn(dugmeStili({ tur, boyut, tam }), className)} disabled={disabled || bekliyor} aria-busy={bekliyor || undefined} data-dugme={tur ?? 'ikincil'} {...props}>
       {bekliyor && <LoaderCircle className="absolute animate-spin" />}
       <span className={cn('inline-flex items-center gap-2', bekliyor && 'invisible')}>{children}</span>
     </button>

@@ -2,15 +2,17 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
-  BIRLESTIRME_ADEDI, birlestir, birlestirmeOrani, birlestirilebilirMi, toptanBirlestir, toptanBirlestirOnizleme,
-  ustNadirlik,
+  BIRLESTIRME_ADEDI, birlestir, birlestirilebilirMi, toptanBirlestir, toptanBirlestirOnizleme,
 } from '../lib/birlestirme.js';
 import { acVeritabani } from '../lib/db.js';
 import { bakiye } from '../lib/ekonomi.js';
-import { adet, envanter, esyaEkle } from '../lib/envanter.js';
 import {
-  hediyeEdilirMi, hediyeEt, kartDegeri, KASA_ICERIKLERI, kartGetir, kartMi, kartSat, kasaAc, kasaBeklenen, kasaVer, koleksiyon,
-  NADIRLIK_SIRASI, NADIRLIKLER, PARLAK_BEKLENEN_CARPAN, PARLAK_CARPANI, parlakKimlik, toptanOnizleme, toptanSat,
+  adet, envanter, esyaEkle, serbestEnvanter,
+} from '../lib/envanter.js';
+import {
+  hediyeEdilirMi, hediyeEt, kartDegeri, KARTLAR, KASA_ICERIKLERI, kartGetir, kartMi, kartSat, kasaAc, kasaBeklenen, kasaVer,
+  koleksiyon, NADIRLIK_SIRASI, NADIRLIKLER, PARAGON, PARAGON_ADEDI, paragonKimlik, paragonMi, PARLAK_BEKLENEN_CARPAN,
+  PARLAK_CARPANI, parlakKimlik, toptanOnizleme, toptanSat,
 } from '../lib/kasalar.js';
 import { kartIzgarasi, puanSatiri } from '../lib/envanter-gorunum.js';
 import { esyaGetir } from '../lib/esyalar.js';
@@ -117,83 +119,144 @@ describe('parlak kartlar', () => {
   });
 });
 
-describe('birleştirme', () => {
-  it('oran: 5 kopya hep çıkan kartın değerinden fazla (muz şişmez); Mitik birleşmez', () => {
-    for (const n of NADIRLIK_SIRASI.slice(0, -1)) {
-      const oran = birlestirmeOrani(n);
-      assert.ok(oran > 1 && oran < 1.35, `${n} ${oran}`);
-      assert.equal(NADIRLIKLER[n].deger * BIRLESTIRME_ADEDI > NADIRLIKLER[ustNadirlik(n)].deger, true);
+describe('Paragon kartlar', () => {
+  it('kimlik, ad, nadirlik ve değer: kaynak kartın 3 katı; kasadan çıkmaz', () => {
+    const p = kartGetir(paragonKimlik('kart-quincy'));
+    assert.ok(kartMi('paragon:kart-quincy'));
+    assert.ok(paragonMi('paragon:kart-quincy'));
+    assert.equal(p.paragon, true);
+    assert.equal(p.nadirlik, PARAGON);
+    assert.equal(p.temelNadirlik, 'destansi');
+    assert.equal(p.temelKimlik, 'kart-quincy');
+    assert.equal(p.ad, 'Paragon Quincy');
+    assert.equal(p.emojiAdi, 'btd_quincy');
+    assert.equal(kartDegeri(p), 6_000 * PARAGON_ADEDI);
+    assert.equal(kartGetir('paragon:kart-yok'), null);
+    assert.equal(kartGetir('paragon:parlak:kart-quincy'), null);
+    assert.equal(hediyeEdilirMi('paragon:kart-quincy'), false); // kalıcı, devredilemez
+    assert.ok(!NADIRLIK_SIRASI.includes(PARAGON));
+    for (const icerik of Object.values(KASA_ICERIKLERI)) {
+      assert.ok(icerik.every((o) => o.nadirlik !== PARAGON));
     }
-    assert.equal(ustNadirlik('mitik'), null);
-    assert.equal(birlestirilebilirMi('kart-lych_elite'), false);
+  });
+
+  it('koleksiyon: Paragon kartı sahip sayar, ayrı Paragon kademesi, farklı sayıma tekrar girmez', () => {
+    const db = db0();
+    esyaEkle(db, G, A, 'paragon:kart-quincy');
+    esyaEkle(db, G, A, 'kart-lych');
+    const k = koleksiyon(db, G, A);
+    assert.equal(k.farkli, 2);
+    assert.equal(k.paragon, 1);
+    assert.deepEqual(k.kademeler.find((x) => x.nadirlik === PARAGON), { nadirlik: PARAGON, sahip: 1, toplam: KARTLAR.length });
+    assert.equal(k.deger, 18_000 + 25_000);
+    const { puan, sayim, metin } = puanSatiri(envanter(db, G, A));
+    assert.equal(puan, k.deger);
+    assert.equal(sayim.paragon, 1);
+    assert.ok(metin.startsWith('P-1, M-0'));
+  });
+
+  it('ızgarada Paragon ayrı satırda; yalnız Paragon varsa kart ❔ değil', () => {
+    const izgara = kartIzgarasi({ 'paragon:kart-quincy': 2 }, (k) => `[${k.kimlik}]`);
+    assert.ok(izgara.includes('[kart-quincy]⁰⁰'));
+    assert.ok(izgara.includes(`${NADIRLIKLER.paragon.simge}   [paragon:kart-quincy]⁰²`));
+    assert.ok(!kartIzgarasi({ 'kart-quincy': 1 }, (k) => `[${k.kimlik}]`).includes(NADIRLIKLER.paragon.simge));
+  });
+
+  it('normal set Paragon sürümle de tamamlanır; Paragon seti yalnız Paragonla', () => {
+    const set = SETLER.find((s) => s.kimlik === 'bosslar');
+    const pset = SETLER.find((s) => s.kimlik === 'paragon-bosslar');
+    const yalnizParagon = Object.fromEntries(set.kartlar.map((k) => [paragonKimlik(k), 1]));
+    assert.equal(setIlerlemesi(yalnizParagon, set).tamam, true);
+    assert.equal(setIlerlemesi(yalnizParagon, pset).tamam, true);
+    const yalnizNormal = Object.fromEntries(set.kartlar.map((k) => [k, 3]));
+    assert.equal(setIlerlemesi(yalnizNormal, pset).sahip, 0);
+  });
+});
+
+describe('birleştirme (3 kopya → Paragon)', () => {
+  it('normal kartlar birleşir; parlak ve Paragon birleşmez', () => {
+    assert.equal(BIRLESTIRME_ADEDI, 3);
+    assert.equal(birlestirilebilirMi('kart-lych_elite'), true);
+    assert.equal(birlestirilebilirMi('kart-dart_monkey'), true);
     assert.equal(birlestirilebilirMi('parlak:kart-quincy'), false);
-    assert.equal(birlestirilebilirMi('kart-quincy'), true);
+    assert.equal(birlestirilebilirMi('paragon:kart-quincy'), false);
+    assert.equal(birlestirilebilirMi('kart-yok'), false);
   });
 
-  it('5 kopya → bir üst nadirlikten 1 kart, eşya defterine birlestir', () => {
+  it('3 kopya → aynı kartın Paragonu; değer korunur, eşya defterine birlestir', () => {
     const db = db0();
-    esyaEkle(db, G, A, 'kart-dart_monkey', 5);
-    const s = birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-dart_monkey', rastgele: sira(0) });
+    esyaEkle(db, G, A, 'kart-lych_elite', 4);
+    const once = koleksiyon(db, G, A).deger;
+    const s = birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-lych_elite' });
     assert.equal(s.ok, true);
-    assert.equal(s.harcanan, 5);
-    assert.equal(s.sonuclar[0].kart.kimlik, 'kart-wizard');
-    assert.equal(s.sonuclar[0].kart.nadirlik, 'nadir');
+    assert.equal(s.harcanan, 3);
+    assert.equal(s.sonuclar[0].kart.kimlik, 'paragon:kart-lych_elite');
+    assert.equal(s.sonuclar[0].kart.nadirlik, PARAGON);
     assert.equal(s.yeniKart, 1);
-    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 0);
-    assert.equal(adet(db, G, A, 'kart-wizard'), 1);
+    assert.equal(adet(db, G, A, 'kart-lych_elite'), 1);
+    assert.equal(adet(db, G, A, 'paragon:kart-lych_elite'), 1);
+    assert.equal(koleksiyon(db, G, A).deger, once);
     const defter = db.prepare("SELECT esya, adet FROM esya_hareketleri WHERE tur = 'birlestir' ORDER BY id").all();
-    assert.deepEqual(defter.map((d) => [d.esya, d.adet]), [['kart-dart_monkey', -5], ['kart-wizard', 1]]);
+    assert.deepEqual(defter.map((d) => [d.esya, d.adet]), [['kart-lych_elite', -3], ['paragon:kart-lych_elite', 1]]);
   });
 
-  it('yetersiz kopya, Mitik, parlak ve geçersiz adet reddedilir; hiçbir şey yazılmaz', () => {
+  it('yetersiz kopya, parlak, Paragon ve geçersiz adet reddedilir; hiçbir şey yazılmaz', () => {
     const db = db0();
-    esyaEkle(db, G, A, 'kart-dart_monkey', 4);
-    esyaEkle(db, G, A, 'kart-lych_elite', 9);
+    esyaEkle(db, G, A, 'kart-dart_monkey', 2);
     esyaEkle(db, G, A, 'parlak:kart-quincy', 9);
+    esyaEkle(db, G, A, 'paragon:kart-quincy', 9);
     const dene = (kimlik, kac) => birlestir(db, { guildId: G, kullaniciId: A, kimlik, adet: kac });
     assert.equal(dene('kart-dart_monkey', 1).ok, false);
-    assert.equal(dene('kart-lych_elite', 1).ok, false);
     assert.equal(dene('parlak:kart-quincy', 1).ok, false);
+    assert.equal(dene('paragon:kart-quincy', 1).ok, false);
     assert.equal(dene('kart-yok', 1).ok, false);
     assert.equal(dene('kart-dart_monkey', 0).ok, false);
-    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 4);
+    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 2);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM esya_hareketleri WHERE tur = 'birlestir'").get().n, 0);
   });
 
-  it('adet: 10 kopya iki birleştirme; yeni kart bayrağı normal/parlak sürümü sayar', () => {
+  it('adet: 7 kopyadan 2 Paragon; ikinci kez yeni sayılmaz', () => {
     const db = db0();
-    esyaEkle(db, G, A, 'kart-dart_monkey', 10);
-    esyaEkle(db, G, A, 'parlak:kart-wizard', 1);
-    const s = birlestir(db, {
-      guildId: G, kullaniciId: A, kimlik: 'kart-dart_monkey', adet: 2, rastgele: sira(0, 0),
-    });
+    esyaEkle(db, G, A, 'kart-dart_monkey', 7);
+    const s = birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-dart_monkey', adet: 2 });
     assert.equal(s.ok, true);
-    assert.equal(s.sonuclar.length, 2);
-    // Parlak Büyücü zaten vardı → YENİ değil.
-    assert.equal(s.yeniKart, 0);
-    assert.equal(adet(db, G, A, 'kart-wizard'), 2);
+    assert.equal(s.sonuclar[0].kac, 2);
+    assert.equal(s.yeniKart, 1);
+    assert.equal(adet(db, G, A, 'paragon:kart-dart_monkey'), 2);
+    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 1);
+    esyaEkle(db, G, A, 'kart-dart_monkey', 2);
+    assert.equal(birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-dart_monkey' }).yeniKart, 0);
   });
 
-  it('toptan: her karttan 1 kopya kalır, 5\'li gruplar, zincirleme yok, parlak dokunulmaz', () => {
+  it('çalışmaya kilitli maymun kopyası harcanmaz', () => {
     const db = db0();
-    esyaEkle(db, G, A, 'kart-dart_monkey', 12); // 11 fazla → 2 grup, 1 kalır + 4
-    esyaEkle(db, G, A, 'kart-boomerang', 5); // 4 fazla → 0 grup
-    esyaEkle(db, G, A, 'kart-wizard', 6); // 5 fazla → 1 grup
-    esyaEkle(db, G, A, 'kart-lych_elite', 20); // Mitik
-    esyaEkle(db, G, A, 'parlak:kart-dart_monkey', 9);
-    const onizleme = toptanBirlestirOnizleme(envanter(db, G, A));
-    assert.deepEqual(onizleme, { birlestirme: 3, harcanan: 15 });
-    const s = toptanBirlestir(db, { guildId: G, kullaniciId: A, rastgele: () => 0 });
-    assert.equal(s.birlestirme, 3);
-    assert.equal(s.harcanan, 15);
-    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 2);
-    assert.equal(adet(db, G, A, 'kart-boomerang'), 5);
-    // Büyücü: 6 - 5 + 2 (Sıradan birleştirmelerinden).
-    assert.equal(adet(db, G, A, 'kart-wizard'), 3);
-    assert.equal(adet(db, G, A, 'kart-lych_elite'), 20);
-    assert.equal(adet(db, G, A, 'parlak:kart-dart_monkey'), 9);
-    // Sıradan 2 birleştirme → Büyücü ×2; Büyücü 1 birleştirme → Quincy (zincir yok: yeni Büyücüler sayılmadı).
+    esyaEkle(db, G, A, 'kart-quincy', 3);
+    db.prepare('INSERT INTO calismalar (guild_id, kullanici_id, maymun) VALUES (?, ?, ?)').run(G, A, 'kart-quincy');
+    assert.equal(birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-quincy' }).ok, false);
+    assert.deepEqual(toptanBirlestirOnizleme(serbestEnvanter(db, G, A)), { birlestirme: 0, harcanan: 0 });
+    esyaEkle(db, G, A, 'kart-quincy', 1);
+    assert.equal(birlestir(db, { guildId: G, kullaniciId: A, kimlik: 'kart-quincy' }).ok, true);
     assert.equal(adet(db, G, A, 'kart-quincy'), 1);
-    assert.equal(s.yeniKart, 1);
+  });
+
+  it('toptan: her kartın serbest kopyaları 3\'lü gruplara bölünür, parlak/Paragon dokunulmaz', () => {
+    const db = db0();
+    esyaEkle(db, G, A, 'kart-dart_monkey', 7); // 2 Paragon, 1 kalır
+    esyaEkle(db, G, A, 'kart-boomerang', 2); // 0
+    esyaEkle(db, G, A, 'kart-lych_elite', 3); // 1 Paragon, 0 kalır
+    esyaEkle(db, G, A, 'parlak:kart-wizard', 9);
+    esyaEkle(db, G, A, 'paragon:kart-wizard', 4);
+    assert.deepEqual(toptanBirlestirOnizleme(serbestEnvanter(db, G, A)), { birlestirme: 3, harcanan: 9 });
+    const s = toptanBirlestir(db, { guildId: G, kullaniciId: A });
+    assert.equal(s.birlestirme, 3);
+    assert.equal(s.harcanan, 9);
+    assert.equal(s.yeniKart, 2);
+    assert.equal(adet(db, G, A, 'kart-dart_monkey'), 1);
+    assert.equal(adet(db, G, A, 'paragon:kart-dart_monkey'), 2);
+    assert.equal(adet(db, G, A, 'kart-boomerang'), 2);
+    assert.equal(adet(db, G, A, 'kart-lych_elite'), 0);
+    assert.equal(adet(db, G, A, 'paragon:kart-lych_elite'), 1);
+    assert.equal(adet(db, G, A, 'parlak:kart-wizard'), 9);
+    assert.equal(adet(db, G, A, 'paragon:kart-wizard'), 4);
   });
 });
