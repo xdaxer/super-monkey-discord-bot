@@ -75,6 +75,61 @@ Yeni sayılarla yalnız sesle Sv 13 (~8.450 XP) ~7 saat yerine ~8–9 gün.
   ve duyuru mesajla aynıdır.
 - `GuildVoiceStates` intent'i (ayrıcalıklı değil) zaten açıktır.
 
+## Ses süresi sıralaması
+
+Seste geçen dakikalar `ses_sureleri` tablosuna (kişi başı, Türkiye günü başına)
+yazılır ve `/zenginler tur:ses` (bu hafta, Pazartesi 00:00 TR'den beri),
+`/zenginler tur:sesToplam` ve Activity'deki Sıralama ekranında gösterilir.
+`/seviye bilgi` "Bu hafta seste" satırını verir. Kod: `app/lib/ses-sure.js`,
+tarama `app/servisler/ses-sure.js` (dakikada bir).
+
+Bir dakika iki kapıdan geçerse yazılır:
+
+1. **Kanal kuralları** ses XP'siyle aynıdır (yukarıda): AFK kanalı, botlar ve
+   kulaklığı kapalı üyeler sayılmaz. Kanalda kulaklığı açık en az iki insan ve
+   mikrofonu açık en az bir insan olmalıdır. Discord boşta kalan masaüstü
+   üyesini sunucunun AFK zaman aşımında (bu sunucuda 5 dk) AFK kanalına taşır.
+2. **Günlük tavan.** Bir Türkiye gününde en çok `seviye.sesGunlukDk` (varsayılan
+   **960** = 16 saat; `0` sınırsız) dakika sayılır. İlk sürümde 600 (10 saat)
+   idi; ödüller büyüyünce Abdullah'ın isteğiyle aynı gün 16 saate çıktı.
+
+`seviye.sesSiralama` (varsayılan açık) sıralamayı kapatır, `seviye` sistemi
+kapalıyken de çalışmaz. `seviye.sesDuyuruKanal` ayarlanırsa Pazartesi
+(bot kapalı kaldıysa Salı da) geçen haftanın ilk 10'u o kanala bir kez
+duyurulur ve yalnız ilk 3 etiketlenir. Bot sahibi, geliştiriciler ve
+ekonomiden uzaklaştırılanlar diğer sıralamalarda olduğu gibi listelenmez.
+
+**Saat başına muz:** sayılan her tam saat `seviye.sesSaatlikMuz` (varsayılan
+**10.000**; `0` kapalı) muz verir, defter türü `ses` (yönetim panelinde "Ses
+ödülü", Emek grubunda; prestij eşiğine sayılmaz). Saat toplam sayılan süreye
+göre dolar: yarım kalan dakikalar silinmez, bir sonraki sefere eklenir. Kanala
+mesaj atılmaz; kazanç sesten çıkınca gelen özette görünür.
+
+**Ses özeti DM'i:** üye sesten tamamen çıkınca (kanal değiştirmek ya da AFK
+kanalına taşınmak oturumu bitirmez) DM'le özet gider: seste kalınan ve sayılan
+süre, kazanılan muz ve başarımlar, sonraki saate kalan dakika, bugünkü sınır ve
+sıradaki başarım. 10 dakikadan az sayılan, ödülsüz oturumda gitmez. DM'i kapalı
+üye atlanır. `seviye.sesDm` (varsayılan açık) kapatır. Oturum bellekte tutulur;
+bot yeniden başlarsa o an sesteki üyenin özeti ilk sayılan dakikadan başlar.
+
+**Saat başarımları** (`docs/para.md` → "Başarımlar", kategori Ses):
+10 / 100 / 500 / 1.000 saat. Diğer başarımlar `/basarim`, `/cuzdan` ya da
+Activity işleminde kontrol edilirken ses başarımları, toplam yeni bir tam saate
+ulaştığı dakikada ses turunda verilir ve üyenin bulunduğu ses kanalının
+sohbetinde (yalnız onu etiketleyerek) duyurulur. Ekonomiden uzaklaştırılan
+üye ödül almaz; ekonomi sistemi kapalıysa ödül verilmez. Sayım 2026-12-11'de
+başladı, öncesi sayılmaz.
+
+**Neden (2026-12-11):** ses süresi sıralaması talep kanalında 3 üye tarafından
+ayrı ayrı istendi ("AFK kısmında falan sayılmasın"; biri 100 / 500 saatte kasa
+ödülü önerdi). 2026-11-12 → 12-11 ses logunda 49 kişi AFK kanalı dışında
+~1.007 saat geçirdi. Oturumların medyanı 12 dk, %90'ı 2,6 saatin altında.
+Kişi başı günlük sürenin %99'u 9,9 saatin altında. Sürenin %9'u kanalda tek
+başına geçti. İlk sürümdeki "Buradayım" yoklaması (60 dk işaretsiz kalana
+düğme) aynı gün Abdullah'ın kararıyla kaldırıldı. Kalan açık: mobilde ya da
+iki kişinin birlikte boşta beklediği kanalda süre sayılmaya devam eder. Bunu
+günlük tavan sınırlar.
+
 ## Seviye eşikleri
 
 `n` seviyesinden `n+1` seviyesine geçmek için gereken XP:

@@ -1,5 +1,5 @@
 import {
-  Boxes, CircleCheck, Flame, Layers, LayoutGrid, Trophy, Wallet, Dices,
+  Boxes, CircleCheck, Flame, Layers, LayoutGrid, Mic, Trophy, Wallet, Dices,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -12,7 +12,7 @@ import { bicim, cn, tarih } from '@/lib/utils.js';
 import { KADEME, KademeIkonu, OdulRozeti } from './ortak.jsx';
 
 const KATEGORI_IKON = {
-  koleksiyon: Layers, kasa: Boxes, servet: Wallet, kumar: Dices, surec: Flame,
+  koleksiyon: Layers, kasa: Boxes, servet: Wallet, kumar: Dices, surec: Flame, ses: Mic,
 };
 
 function Basarim({ b }) {

@@ -1,6 +1,7 @@
 /**
  * Sıralama çeşitleri (/zenginler tur:): muz, toplam servet, seviye (XP),
- * koleksiyon puanı, günlük seri, prestij seviyesi ve haftalık net kumar kazancı.
+ * koleksiyon puanı, günlük seri, prestij seviyesi, haftalık net kumar kazancı
+ * ve ses süresi (haftalık ve toplam, lib/ses-sure.js).
  *
  * Her tür tek bir SQL alt sorgusu tanımlar: (kullanici_id, deger, ek). Üstüne
  * ortak sıralama ve "kendi sıran" sorguları bindirilir; sıralama sırası her
@@ -21,6 +22,7 @@
  * Ekonomiden uzaklaştırılan üyeler de (ekonomi-uzak.js) görünmez.
  */
 
+import { dakikaMetni } from './bicim.js';
 import { trGunBaslangici } from './ekonomi.js';
 import { DURUMLAR } from './banka.js';
 import { uzakKimlikler } from './ekonomi-uzak.js';
@@ -49,6 +51,9 @@ export const SIRALAMA_TURLERI = Object.freeze({
   seri: { ad: 'Günlük seri', baslik: 'günlük seri', simge: '🔥', bos: 'Henüz kimsenin serisi yok. **Cüzdan** ekranındaki günlük ödülle başlayabilirsin.' },
   prestij: { ad: 'Prestij', baslik: 'prestij seviyesi', simge: '⭐', bos: 'Henüz kimse prestij yapmadı. **Prestij** ekranından başlayabilirsin.' },
   kumar: { ad: 'Haftalık kumar', baslik: 'bu haftanın kumar kazancı', simge: '🎰', bos: 'Bu hafta kumardan net kazanan yok.' },
+  // Ses süresi (lib/ses-sure.js): AFK kanalı, kulaklığı kapalıyken ve tek başına geçen süre sayılmaz.
+  ses: { ad: 'Haftalık ses', baslik: 'bu haftanın ses süresi', simge: '🎙️', bos: 'Bu hafta sayılan ses süresi yok. En az iki kişinin olduğu bir ses kanalında sohbet edince sayılmaya başlar.' },
+  sesToplam: { ad: 'Toplam ses', baslik: 'toplam ses süresi', simge: '🎧', bos: 'Henüz sayılan ses süresi yok. En az iki kişinin olduğu bir ses kanalında sohbet edince sayılmaya başlar.' },
 });
 export const SIRALAMA_KIMLIKLERI = Object.keys(SIRALAMA_TURLERI);
 
@@ -120,6 +125,24 @@ function altSorgu(tur, guildId, simdi) {
         parametreler: [g, haftaBaslangici(simdi)],
       };
 
+    case 'ses': {
+      // Üst sınır da var: Pazartesi duyurusu geçen haftayı bu haftayla karıştırmadan sorar.
+      const hafta = haftaBaslangici(simdi);
+      return {
+        sql: `SELECT kullanici_id, SUM(dakika) AS deger, 0 AS ek FROM ses_sureleri
+              WHERE guild_id = ? AND gun >= ? AND gun < ?
+              GROUP BY kullanici_id HAVING SUM(dakika) > 0`,
+        parametreler: [g, hafta, hafta + 7 * GUN_MS],
+      };
+    }
+
+    case 'sesToplam':
+      return {
+        sql: `SELECT kullanici_id, SUM(dakika) AS deger, 0 AS ek FROM ses_sureleri
+              WHERE guild_id = ? GROUP BY kullanici_id HAVING SUM(dakika) > 0`,
+        parametreler: [g],
+      };
+
     default:
       throw new RangeError(`Bilinmeyen sıralama türü: ${tur}`);
   }
@@ -177,6 +200,9 @@ export function degerMetni(tur, satir, muzBicimi, kartToplami = KARTLAR.length) 
       return `**⭐×${satir.deger}** (+%${Math.round((seviyeCarpani(satir.deger) - 1) * 100)} muz kazancı)`;
     case 'kumar':
       return `**+${muzBicimi(satir.deger)}**`;
+    case 'ses':
+    case 'sesToplam':
+      return `**${dakikaMetni(satir.deger)}**`;
     default:
       return `**${muzBicimi(satir.deger)}**`;
   }

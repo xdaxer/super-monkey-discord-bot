@@ -274,7 +274,7 @@ describe('web: /api/basarimlar', () => {
   it('kategorilere göre durum ve özet döner', () => sunucuyla(async (s) => {
     const { durum, veri } = await s.istek('GET', '/api/basarimlar');
     assert.equal(durum, 200);
-    assert.equal(veri.kategoriler.length, 5);
+    assert.equal(veri.kategoriler.length, 6);
     assert.equal(veri.kademeler.length, 3);
     const toplam = veri.kategoriler.reduce((t, k) => t + k.toplam, 0);
     assert.equal(toplam, veri.ozet.toplam);

@@ -178,7 +178,17 @@ export const SES_BEKLEME_MS = BEKLEME_MS - 5_000;
  * @param {{afkKanalId?: string|null}} [secenek]
  * @returns {string[]} XP verilecek kullanıcı kimlikleri
  */
-export function sesXpAlanlar(durumlar, { afkKanalId = null } = {}) {
+export function sesXpAlanlar(durumlar, secenek = {}) {
+  return sesKatilimcilari(durumlar, secenek).map((k) => k.kullaniciId);
+}
+
+/**
+ * `sesXpAlanlar` ile aynı kurallar, kişinin kanalıyla birlikte. Ses süresi
+ * sıralaması (lib/ses-sure.js) aynı kuralları kullanır.
+ *
+ * @returns {Array<{kullaniciId: string, kanalId: string}>}
+ */
+export function sesKatilimcilari(durumlar, { afkKanalId = null } = {}) {
   const kanallar = new Map();
   for (const d of durumlar ?? []) {
     if (!d?.kanalId || d.bot || d.sagir) continue;
@@ -189,11 +199,25 @@ export function sesXpAlanlar(durumlar, { afkKanalId = null } = {}) {
     if (!d.susturulmus) kanal.konusan = true;
   }
 
-  const alanlar = [];
-  for (const { uyeler, konusan } of kanallar.values()) {
-    if (uyeler.length >= 2 && konusan) alanlar.push(...uyeler);
+  const katilimcilar = [];
+  for (const [kanalId, { uyeler, konusan }] of kanallar) {
+    if (uyeler.length >= 2 && konusan) katilimcilar.push(...uyeler.map((kullaniciId) => ({ kullaniciId, kanalId })));
   }
-  return alanlar;
+  return katilimcilar;
+}
+
+/**
+ * Sunucunun ses durumlarını önbellekten saf biçime çevirir (sesKatilimcilari girdisi).
+ * Discord'a istek atmaz; GuildVoiceStates intent'iyle gelen önbelleği okur.
+ */
+export function sesDurumlari(guild) {
+  return [...(guild?.voiceStates?.cache?.values?.() ?? [])].map((d) => ({
+    kanalId: d.channelId,
+    kullaniciId: d.id,
+    bot: d.member?.user?.bot ?? false,
+    sagir: Boolean(d.selfDeaf || d.serverDeaf),
+    susturulmus: Boolean(d.selfMute || d.serverMute),
+  }));
 }
 
 /** Ses XP'si günlük tavanının ayar anahtarı ve varsayılanı (lib/ayarlar.js). */

@@ -64,6 +64,8 @@ export const KATEGORILER = Object.freeze({
   // Kurma/yükseltme bedeli (−) yok edilen, hasat (+) basılan muzdur; net gösterilir.
   ciftlik: { ad: 'Maymun çiftliği (hasat − kurma/yükseltme)', yon: 'net' },
   basarim: { ad: 'Başarım ödülü', yon: 'net' },
+  // Seste sayılan her saat için yoktan basılan muz (lib/ses-sure.js).
+  ses: { ad: 'Ses ödülü (saat başına)', yon: 'net' },
   // Prestij bedeli ve sıfırlanan kalan bakiye: ikisi de sistemden çıkan (yok edilen) muz.
   prestij: { ad: 'Prestij (bedel + sıfırlanan bakiye)', yon: 'net' },
   // Bilet (−) ve ikramiye (+) netleşir: taban ödenen haftada basılan, %10 kesinti yok edilen.
@@ -110,7 +112,7 @@ export function kategoriBul(tur, karsi) {
   switch (tur) {
     case 'gunluk': case 'mesaj': case 'seviye': case 'gorev': case 'faiz':
     case 'set-odul': case 'yonetici': case 'mevduat':
-    case 'calis': case 'sefer': case 'yukseltme': case 'ciftlik': case 'basarim': case 'piyango': case 'boss': case 'kredi': case 'hisse': case 'prestij': case 'promo': case 'klan':
+    case 'calis': case 'sefer': case 'yukseltme': case 'ciftlik': case 'basarim': case 'piyango': case 'boss': case 'kredi': case 'hisse': case 'prestij': case 'promo': case 'klan': case 'ses':
       return tur;
     case 'satis': return 'kart-satisi';
     case 'gonder': case 'al': case 'vergi': return 'transfer';
@@ -430,6 +432,7 @@ export const TUR_ETIKETLERI = Object.freeze({
   gorev: 'Görev',
   seviye: 'Seviye ödülü',
   basarim: 'Başarım',
+  ses: 'Ses ödülü',
   bahis: 'Bahis',
   kazanc: 'Kazanç',
   iade: 'İade',
@@ -454,7 +457,7 @@ export const TUR_ETIKETLERI = Object.freeze({
 });
 
 export const TUR_GRUPLARI = Object.freeze([
-  { kimlik: 'emek', ad: 'Emek', turler: ['gunluk', 'mesaj', 'calis', 'sefer', 'gorev', 'seviye', 'basarim'] },
+  { kimlik: 'emek', ad: 'Emek', turler: ['gunluk', 'mesaj', 'calis', 'sefer', 'gorev', 'seviye', 'basarim', 'ses'] },
   { kimlik: 'kumar', ad: 'Kumar ve düello', turler: ['bahis', 'kazanc', 'iade', 'cashback'] },
   { kimlik: 'transfer', ad: 'Transfer', turler: ['gonder', 'al', 'vergi'] },
   { kimlik: 'esya', ad: 'Mağaza ve eşya', turler: ['magaza', 'pazar', 'yukseltme', 'satis', 'set-odul'] },

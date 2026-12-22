@@ -2,7 +2,7 @@
  * Başarımlar: mevcut durumdan ve defterlerden hesaplanan kalıcı rozetler.
  *
  * Hiçbir yere kanca eklenmez; ölçütler ekonomi_hareketleri, esya_hareketleri,
- * bakiyeler, seviyeler, envanter, mevduatlar ve set_oduller tablolarından
+ * bakiyeler, seviyeler, envanter, mevduatlar, set_oduller ve ses_sureleri tablolarından
  * okunur. `basarimlariKontrolEt` ilk kez sağlanan başarımı basarimlar tablosuna
  * yazar ve küçük ödülünü verir; ikisi tek işlemde yapıldığı için ödül kişi
  * başı bir kez verilir. Kart satılsa ya da bakiye düşse bile kazanılan başarım
@@ -20,6 +20,7 @@ import {
   KARTLAR, kartSahibiMi, kasaVer, paragonKimlik,
 } from './kasalar.js';
 import { KUMAR_SAYIM_MIN } from './kumar.js';
+import { toplamDakika } from './ses-sure.js';
 import { kullaniciGetir } from './seviye.js';
 import { setGetir } from './setler.js';
 
@@ -31,6 +32,7 @@ export const KATEGORILER = Object.freeze({
   servet: { ad: 'Servet ve banka', simge: '💰' },
   kumar: { ad: 'Kumar ve düello', simge: '🎰' },
   surec: { ad: 'Süreklilik', simge: '🔥' },
+  ses: { ad: 'Ses', simge: '🎙️' },
 });
 
 /** Kademe: gösterim ve başarım puanı. */
@@ -140,6 +142,8 @@ const OLCUTLER = {
   ),
   seri: (db, g, u) => hesapGetir(db, g, u).gunluk_seri,
   seviye: (db, g, u) => kullaniciGetir(db, g, u).seviye,
+  // Ses sıralamasında sayılan süre (AFK kuralları ve günlük tavan uygulanmış), tam saat.
+  sesSaat: (db, g, u) => Math.floor(toplamDakika(db, g, u) / 60),
 };
 
 const b = (kimlik, kategori, kademe, ad, aciklama, olcut, hedef, odul) => (
@@ -211,6 +215,16 @@ export const BASARIMLAR = Object.freeze([
   b('seviye-10', 'surec', 'bronz', 'Yükselen', 'Seviye 10\'a ulaş', 'seviye', 10, { muz: 500 }),
   b('seviye-25', 'surec', 'gumus', 'Deneyimli', 'Seviye 25\'e ulaş', 'seviye', 25, { muz: 3_000, kasa: 'kasa-ahsap' }),
   b('seviye-50', 'surec', 'altin', 'Efsane', 'Seviye 50\'ye ulaş', 'seviye', 50, { muz: 12_000, kasa: 'kasa-altin' }),
+
+  // Ses (2026-12-11): saat eşikleri; servisler/ses-sure.js eşik dolduğu dakikada verir ve duyurur.
+  // Ödüller diğer başarımların 10 katı ölçekte, 1.000 saat 5M (Abdullah'ın kararı, 2026-12-11).
+  b('ses-10', 'ses', 'bronz', 'Muhabbet Sever', 'Seste 10 saat geçir', 'sesSaat', 10, { muz: 10_000 }),
+  b('ses-100', 'ses', 'gumus', 'Mikrofon Ustası', 'Seste 100 saat geçir', 'sesSaat', 100,
+    { muz: 100_000, kasa: 'kasa-altin' }),
+  b('ses-500', 'ses', 'altin', 'Sesin Sahibi', 'Seste 500 saat geçir', 'sesSaat', 500,
+    { muz: 300_000, kasa: 'kasa-elmas' }),
+  b('ses-1000', 'ses', 'altin', 'Bitmeyen Muhabbet', 'Seste 1.000 saat geçir', 'sesSaat', 1_000,
+    { muz: 5_000_000, kasa: 'kasa-elmas' }),
 ]);
 
 const HARITA = new Map(BASARIMLAR.map((t) => [t.kimlik, t]));
@@ -277,10 +291,13 @@ export function basarimOzeti(db, guildId, kullaniciId) {
 /**
  * Tek giriş noktası: yeni sağlanan başarımları kaydeder, ödüllerini verir.
  * Ekonomi sistemi kapalıysa hiçbir şey okumaz/yazmaz. Hata atmaz.
+ * `kategori` verilirse yalnız o kategoriye bakar: ses turu (servisler/ses-sure.js)
+ * başka başarımları bildirimsiz vermesin, onlar üyenin bir sonraki
+ * /basarim, /cuzdan ya da Activity işleminde bildirimiyle gelsin.
  *
  * @returns {Array<{tanim: object, zaman: number}>} yeni kazanılanlar
  */
-export function basarimlariKontrolEt(db, guildId, kullaniciId, simdi = Date.now()) {
+export function basarimlariKontrolEt(db, guildId, kullaniciId, simdi = Date.now(), { kategori = null } = {}) {
   try {
     if (!sistemAcikMi(db, guildId, 'ekonomi')) return [];
 
@@ -289,6 +306,7 @@ export function basarimlariKontrolEt(db, guildId, kullaniciId, simdi = Date.now(
     const yeniler = [];
 
     for (const tanim of BASARIMLAR) {
+      if (kategori && tanim.kategori !== kategori) continue;
       if (kazanildi.has(tanim.kimlik) || olc(tanim.olcut) < tanim.hedef) continue;
 
       // Kayıt ve ödül tek işlemde; satır zaten varsa (yarış) ödül verilmez.

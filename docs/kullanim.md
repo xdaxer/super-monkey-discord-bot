@@ -414,8 +414,17 @@ Ses XP'si: seste dakikada 5–10 XP, günde en çok `seviye.sesXpGunluk`
 (varsayılan 1.000; `0` kapatır): `/ayar ayarla anahtar:seviye.sesXpGunluk deger:…`.
 Kanalda kulaklığı açık en az iki insan ve mikrofonu açık en az bir insan gerekir.
 
-`/seviye bilgi` XP, seviye, sıra, sonraki seviyeye kalanı ve bugünkü ses XP'sini gösterir;
-`/seviye siralama` ilk 10 üyeyi verir.
+`/seviye bilgi` XP, seviye, sıra, sonraki seviyeye kalanı, bugünkü ses XP'sini ve bu
+haftaki ses süresini gösterir; `/seviye siralama` ilk 10 üyeyi verir.
+
+Ses süresi sıralaması (`/zenginler tur:ses` ve `tur:sesToplam`, Activity'de Sıralama):
+dakikalar ses XP'sinin kanal kurallarıyla sayılır (AFK kanalı, kulaklığı kapalı ve
+tek başına geçen süre sayılmaz). Günlük tavan `seviye.sesGunlukDk` (varsayılan 960 = 16 saat,
+`0` sınırsız). Sayılan her saat `seviye.sesSaatlikMuz` muz (varsayılan 10.000),
+10 / 100 / 500 / 1.000 saatte ayrıca başarım ödülü (ses kanalında duyurulur).
+Sesten çıkınca DM'le özet (`seviye.sesDm`). Haftalık duyuru için
+`/ayar ayarla anahtar:seviye.sesDuyuruKanal kanal:#…`. Kapatmak için
+`seviye.sesSiralama`. Ayrıntı: `docs/ekonomi.md` → "Ses süresi sıralaması".
 
 #### Seviye rolleri
 
@@ -470,7 +479,7 @@ Varsayılan kapalı; açmak için:
 | `/gunluk` | Günlük ödül: 200–400 + seri bonusu + 🎁 Günlük Kasa; her 7. gün 2x + Ahşap Kasa. Türkiye gece yarısı sıfırlanır |
 | `/cuzdan [uye]` | Bakiye, sıra, seri; kendi cüzdanında bugün kalan gönderim limiti |
 | `/gonder uye miktar` | Vergili transfer (varsayılan %5); günlük limit 2.000 + 500 × seviye |
-| `/zenginler [tur]` | İlk 10: muz, toplam servet, seviye, koleksiyon, seri, prestij ya da haftalık kumar kazancı |
+| `/zenginler [tur]` | İlk 10: muz, toplam servet, seviye, koleksiyon, seri, prestij, haftalık kumar kazancı ya da ses süresi (haftalık / toplam) |
 | `/gorev` | Günde 3, haftada 2 görev; ödül kendiliğinden, 3 günlüğü bitirene Ahşap Kasa |
 | `/takas teklif` | Kart/kasa/muz takası; kabul anında tek işlemde, muz `/gonder` kurallarına tabi; yönetici ile üye arasında kapalı |
 | `/duello uye bahis oyun` | Zar, yazı-tura, at yarışı (GIF'li) ya da XOX (sırayla, düğmelerle) ile muz bahsi; kazanandan %5 kasa payı |

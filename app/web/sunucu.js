@@ -321,8 +321,12 @@ export function istekIsleyicisi({
 }
 
 /** HTTP sunucusunu başlatır; kapatma fonksiyonu döner. */
-export function webSunucusuBaslat(secenekler, { port, host = '127.0.0.1', logger = console } = {}) {
+export function webSunucusuBaslat(secenekler, {
+  port, host = '127.0.0.1', logger = console, upgrade = null,
+} = {}) {
   const sunucu = createServer(istekIsleyicisi({ ...secenekler, logger }));
+  // Canlı bağlantılar (WebSocket); şimdilik yalnız satranç (servisler/satranc.js).
+  sunucu.on('upgrade', upgrade ?? ((_istek, soket) => soket.destroy()));
   sunucu.on('error', (e) => logger.error(`Web API dinleyemedi (${host}:${port}):`, e.message));
   sunucu.listen(port, host, () => logger.log(`Web API: http://${host}:${port}`));
   return () => new Promise((coz) => { sunucu.close(() => coz()); });

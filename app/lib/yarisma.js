@@ -30,7 +30,7 @@ export const sanalKimlik = (guildId) => `${guildId}:yarisma`;
 export const KAPALI_YOLLAR = Object.freeze([
   '/api/duello', '/api/xox', '/api/takas', '/api/pazar',
   '/api/gonder', '/api/envanter/hediye', '/api/kredi', '/api/piyango', '/api/promo',
-  '/api/klan', '/api/magaza/rol', '/api/magaza/renk', '/api/davetler', '/api/profil',
+  '/api/klan', '/api/magaza/rol', '/api/magaza/renk', '/api/davetler', '/api/profil', '/api/satranc',
 ]);
 
 /** Yarışmada da ana sunucuda kalan yollar (kimlik, duyuru, katalog, yönetim). */

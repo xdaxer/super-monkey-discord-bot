@@ -107,6 +107,26 @@ CREATE TABLE IF NOT EXISTS ses_xp_gunluk (
   PRIMARY KEY (guild_id, kullanici_id)
 );
 
+-- Ses suresi siralamasi (lib/ses-sure.js): kisi basi, TR gunu basina sayilan
+-- dakika. AFK korumasi (kanal kurallari + yoklama) yazmadan once uygulanir;
+-- haftalik ve toplam siralama bu tablodan toplanir.
+CREATE TABLE IF NOT EXISTS ses_sureleri (
+  guild_id     TEXT    NOT NULL,
+  kullanici_id TEXT    NOT NULL,
+  gun          INTEGER NOT NULL,
+  dakika       INTEGER NOT NULL DEFAULT 0 CHECK (dakika >= 0),
+  PRIMARY KEY (guild_id, kullanici_id, gun)
+);
+CREATE INDEX IF NOT EXISTS ix_ses_sureleri_gun ON ses_sureleri (guild_id, gun);
+
+-- Haftalik ses duyurusu: ayni hafta iki kez duyurulmasin (bot yeniden baslasa da).
+CREATE TABLE IF NOT EXISTS ses_duyurulari (
+  guild_id TEXT    NOT NULL,
+  hafta    INTEGER NOT NULL,
+  zaman    INTEGER NOT NULL,
+  PRIMARY KEY (guild_id, hafta)
+);
+
 -- Ozel ses odalari: yalniz burada kayitli kanallar bot tarafindan silinir.
 CREATE TABLE IF NOT EXISTS ozel_ses_odalari (
   kanal_id  TEXT    PRIMARY KEY,
@@ -914,6 +934,31 @@ CREATE TABLE IF NOT EXISTS talep_yz (
   talep_id     INTEGER PRIMARY KEY,
   yanit_sayisi INTEGER NOT NULL DEFAULT 0
 );
+
+-- Satranç (lib/satranc/, servisler/satranc.js). Bekleyen davetler kabul,
+-- ret ya da süre dolunca silinir. Oyunun tamamı \`veri\`de JSON (lib/satranc/oyun.js);
+-- diğer sütunlar sorgu içindir.
+CREATE TABLE IF NOT EXISTS satranc_davetleri (
+  id           INTEGER PRIMARY KEY AUTOINCREMENT,
+  guild_id     TEXT    NOT NULL,
+  gonderen_id  TEXT    NOT NULL,
+  alan_id      TEXT    NOT NULL,
+  dk           INTEGER NOT NULL,
+  artis        INTEGER NOT NULL,
+  renk         TEXT    NOT NULL CHECK (renk IN ('rastgele', 'beyaz', 'siyah')),
+  olusturma    INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS satranc_oyunlari (
+  id           TEXT    PRIMARY KEY,
+  guild_id     TEXT    NOT NULL,
+  beyaz_id     TEXT    NOT NULL,
+  siyah_id     TEXT    NOT NULL,
+  durum        TEXT    NOT NULL,
+  veri         TEXT    NOT NULL,
+  olusturma    INTEGER NOT NULL,
+  bitis        INTEGER
+);
+CREATE INDEX IF NOT EXISTS ix_satranc_oyunlari_durum ON satranc_oyunlari (guild_id, durum);
 `;
 
 /** CREATE TABLE IF NOT EXISTS var olan tabloya sütun eklemez; eksikleri burada tamamlarız. */

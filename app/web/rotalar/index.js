@@ -15,9 +15,10 @@ import { rotalar as maymun } from './maymun.js';
 import { rotalar as olaylar } from './olaylar.js';
 import { rotalar as pazar } from './pazar.js';
 import { rotalar as profil } from './profil.js';
+import { rotalar as satranc } from './satranc.js';
 import { rotalar as sosyal } from './sosyal.js';
 import { rotalar as yonetim } from './yonetim.js';
 import { rotalar as yarisma } from './yarisma.js';
 import { rotalar as yarismaYonetim } from './yarisma-yonetim.js';
 
-export const tumRotalar = [...genel, ...cuzdan, ...maymun, ...ciftlik, ...kumar, ...magaza, ...pazar, ...finans, ...boss, ...olaylar, ...sosyal, ...profil, ...klan, ...yarisma, ...yarismaYonetim, ...yonetim];
+export const tumRotalar = [...genel, ...cuzdan, ...maymun, ...ciftlik, ...kumar, ...magaza, ...pazar, ...finans, ...boss, ...olaylar, ...sosyal, ...satranc, ...profil, ...klan, ...yarisma, ...yarismaYonetim, ...yonetim];

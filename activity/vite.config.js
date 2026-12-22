@@ -15,7 +15,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       // Yalnız yerel önizleme: /api'yi önizleme API'sine (veritabanı kopyası) yönlendirir.
-      proxy: { '/api': 'http://127.0.0.1:3091' },
+      proxy: { '/api': { target: 'http://127.0.0.1:3091', ws: true } },
     },
     build: { chunkSizeWarningLimit: 900 },
   };

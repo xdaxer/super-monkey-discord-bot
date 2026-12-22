@@ -65,6 +65,18 @@ export function alanlaraBol(baslik, satirlar, sinir = ALAN_SINIRI) {
 /** Hiç kimseyi ping'lemeyen mesaj seçenekleri. */
 export const PINGSIZ = { allowedMentions: { parse: [] } };
 
+/**
+ * Dakikayı kısa süreye çevirir: "45 dk", "3 sa", "12 sa 5 dk", "1.204 sa 30 dk".
+ * Ses süresi sıralaması (lib/ses-sure.js) ve /seviye bilgi kullanır.
+ */
+export function dakikaMetni(dakika) {
+  const dk = Math.max(0, Math.floor(Number(dakika) || 0));
+  if (dk < 60) return `${dk} dk`;
+  const saat = Math.floor(dk / 60);
+  const kalan = dk % 60;
+  return kalan === 0 ? `${saat.toLocaleString('tr-TR')} sa` : `${saat.toLocaleString('tr-TR')} sa ${kalan} dk`;
+}
+
 export function sureBicimle(ms) {
   if (!Number.isFinite(ms) || ms < 0) return 'bilinmiyor';
 

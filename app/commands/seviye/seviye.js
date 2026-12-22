@@ -1,8 +1,9 @@
 import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
 
 import { ayarGetir } from '../../lib/ayarlar.js';
-import { gomu, PINGSIZ } from '../../lib/bicim.js';
+import { dakikaMetni, gomu, PINGSIZ } from '../../lib/bicim.js';
 import { veritabani } from '../../lib/db.js';
+import { haftalikDakika, sesSiralamaAcikMi } from '../../lib/ses-sure.js';
 import {
   kullaniciGetir, SES_GUNLUK_AYAR, sesXpBugun, seviyeHesapla, sira, siralama,
 } from '../../lib/seviye.js';
@@ -68,6 +69,9 @@ export async function execute(interaction) {
           inline: true,
         },
       );
+    if (sesSiralamaAcikMi(db, guildId)) {
+      embed.addFields({ name: 'Bu hafta seste', value: dakikaMetni(haftalikDakika(db, guildId, hedef.id)), inline: true });
+    }
 
     await interaction.reply({ embeds: [embed] });
     return;

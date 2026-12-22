@@ -1,5 +1,5 @@
 import {
-  Coins, Flame, Landmark, Layers, Star, Dices, TrendingUp, Trophy,
+  Coins, Flame, Headphones, Landmark, Layers, Mic, Star, Dices, TrendingUp, Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -15,6 +15,7 @@ import { Podyum } from './siralama/Podyum.jsx';
 
 const IKON = {
   muz: Coins, toplam: Landmark, seviye: TrendingUp, koleksiyon: Layers, seri: Flame, prestij: Star, kumar: Dices,
+  ses: Mic, sesToplam: Headphones,
 };
 
 /** Darda ad ve değer alt alta (uzun değer adı kesmesin), genişte yan yana. */
@@ -73,7 +74,13 @@ export default function Ekran() {
                   </ul>
                 )}
                 {guncel.haftaBaslangic && (
-                  <p className="text-xs text-silik">{tarih(guncel.haftaBaslangic)} tarihinden (Pazartesi 00:00) beri bahis ve kumar kazancı farkı; kasa ödülleri sayılmaz.</p>
+                  <p className="text-xs text-silik">
+                    {tarih(guncel.haftaBaslangic)} tarihinden (Pazartesi 00:00) beri{' '}
+                    {guncel.dipnot ? `seste geçen süre. ${guncel.dipnot}` : 'bahis ve kumar kazancı farkı; kasa ödülleri sayılmaz.'}
+                  </p>
+                )}
+                {!guncel.haftaBaslangic && guncel.dipnot && (
+                  <p className="text-xs text-silik">{guncel.dipnot}</p>
                 )}
               </div>
             )

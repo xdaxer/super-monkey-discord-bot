@@ -30,6 +30,7 @@ yazılır.
 | Sohbet | Mesaj başına 1–4 muz, kişi başı 60 sn bekleme (XP ile aynı mesaj kuralı) |
 | `/calis` | 15 sn'de bir, enerjiyle; mesleğe göre çalışma başına 16–120 muz + kasa ve olay şansı (aşağıda) |
 | `/maymun sefer` | maymun 1/4/8 saat sefere gider, dönünce muz + XP + kasa şansı (aşağıda) |
+| Ses | Seste sayılan her tam saat `seviye.sesSaatlikMuz` muz (varsayılan 10.000, günde en çok 16 saat sayılır); 10 / 100 / 500 / 1.000 saatte ayrıca başarım (`docs/ekonomi.md` → "Ses süresi sıralaması") |
 | Seviye atlama | Yeni seviye × `ekonomi.seviyeOdulu` muz (varsayılan 100; Sv 10 → 1.000) + seviyeye göre bir kasa |
 
 Günlük ödül ve transfer limiti **Türkiye gece yarısı** (UTC+3) sıfırlanır.
@@ -498,6 +499,8 @@ aynı 7 karttır, ikisi ayrı ayrı alınır (Efsanevi'nin oranı bu yüzden dü
 | `seri` | Günlük seri (son kayıtlı değer; koruyucu sahibi haksız düşmesin diye süzülmez) |
 | `prestij` | Prestij seviyesi |
 | `kumar` | Bu haftanın (Pazartesi 00:00 TR) net kumar kazancı, yalnız pozitifler |
+| `ses` | Bu haftanın (Pazartesi 00:00 TR) ses süresi; AFK kanalı, kulaklığı kapalı ve tek başına geçen süre sayılmaz (`docs/ekonomi.md` → "Ses süresi sıralaması") |
+| `sesToplam` | Sayım başladığından (2026-12-11) beri toplam ses süresi |
 
 İlk 10, madalyalar; kullanıcı ilk 10'da değilse altta kendi sırası; kimse
 etiketlenmez. Bot sahibi ve geliştiriciler (`.env` → `authorUserID`,
@@ -1075,7 +1078,7 @@ duyuru yok). Defterde `piyango` (`karsi_id` = `piyango-<çekiliş ms>`).
 
 ## Başarımlar (`/basarim`)
 
-33 başarım (🥉 bronz 1, 🥈 gümüş 2, 🥇 altın 3 puan; toplam 64), hepsi kancasız:
+37 başarım (🥉 bronz 1, 🥈 gümüş 2, 🥇 altın 3 puan; toplam 73), hepsi kancasız:
 mevcut durumdan ve defterlerden hesaplanır. Kontrol `/basarim`, `/profil` ve
 `/cuzdan` açılınca yapılır; ilk kez sağlanan başarım kaydedilir, ödülü bir kez
 verilir (defterde `basarim`) ve gizli mesajla bildirilir. Geri alınmaz.
@@ -1087,6 +1090,7 @@ verilir (defterde `basarim`) ve gizli mesajla bildirilir. Geri alınmaz.
 | Servet ve banka | 50 bin / 1M / 10M muz → 1.000 / 10.000 + Altın / 50.000 + Elmas · Mevduat tamamla → 500 · 7 günlük (%100) mevduat → 3.000 + Ahşap |
 | Kumar ve düello | 25 / 100 / 500 kumar (en az 100 muzluk bahis) → 500 / 2.500 + Ahşap / 8.000 + Demir · Tek ödemede 10.000+ → 3.000 + Ahşap · 10 / 50 düello kazan → 2.500 + Ahşap / 10.000 + Demir |
 | Süreklilik | 7 / 30 / 100 gün seri → 500 / 3.000 + Demir / 15.000 + Altın · Seviye 10 / 25 / 50 → 500 / 3.000 + Ahşap / 12.000 + Altın |
+| Ses | Saat başına ödülden (`seviye.sesSaatlikMuz`, defter türü `ses`) ayrı. 10 / 100 / 500 / 1.000 saat seste (ses sıralamasında sayılan süre) → 10.000 / 100.000 + Altın / 300.000 + Elmas / 5.000.000 + Elmas (diğer başarımların 10 katı ölçek, 1.000 saat 5M; Abdullah'ın kararı). Saat dolduğu dakikada ses turunda verilir ve ses kanalında duyurulur (`docs/ekonomi.md` → "Ses süresi sıralaması") |
 
 ## Ekonomi paneli ve kanal sınırı
 

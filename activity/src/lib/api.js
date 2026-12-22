@@ -32,6 +32,12 @@ export function oturumAyarla(belirtec) {
   oturum = belirtec;
 }
 
+/** Canlı bağlantılar (satranç) için geçerli oturum belirteci. */
+export const oturumAl = () => oturum;
+
+/** Oturum düştüyse yeniden giriş (canlı bağlantı `giris-hata` alınca). */
+export const yenidenGirisYap = async () => { if (yenidenGiris) await yenidenGiris(); };
+
 /** 401'de çalışacak giriş fonksiyonu (oturumu yeniden kurar). */
 export function yenidenGirisAyarla(f) {
   yenidenGiris = f;

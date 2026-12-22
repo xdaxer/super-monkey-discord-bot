@@ -79,3 +79,89 @@ export const gucSesi = () => cal([[784, 0, 0.1], [988, 0.07, 0.1], [1175, 0.14, 
 
 /** Grev oyunu geri sayımı: 3-2-1 kısa, başla uzun. */
 export const sayimSesi = (son = false) => cal([[son ? 988 : 659, 0, son ? 0.3 : 0.1, 0.16]]);
+
+// ── Satranç taş sesleri ─────────────────────────────────────────────────────
+// Ahşap taşın tahtaya konması: bant geçiren süzgeçten geçmiş kısa bir gürültü
+// patlaması (tıkırtı) ve altında hızla düşen alçak bir sinüs (tahtanın tok sesi).
+
+let gurultu = null;
+
+function gurultuTamponu() {
+  if (gurultu) return gurultu;
+  const n = Math.floor(baglam.sampleRate * 0.08);
+  gurultu = baglam.createBuffer(1, n, baglam.sampleRate);
+  const d = gurultu.getChannelData(0);
+  for (let i = 0; i < n; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4;
+  return gurultu;
+}
+
+function tik(gecikme, {
+  frekans = 1900, q = 1.1, ses = 0.55, govde = 170,
+} = {}) {
+  const t = baglam.currentTime + gecikme;
+  const kaynak = baglam.createBufferSource();
+  kaynak.buffer = gurultuTamponu();
+  const suzgec = baglam.createBiquadFilter();
+  suzgec.type = 'bandpass';
+  suzgec.frequency.value = frekans;
+  suzgec.Q.value = q;
+  const k1 = baglam.createGain();
+  k1.gain.setValueAtTime(ses, t);
+  k1.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  kaynak.connect(suzgec).connect(k1).connect(baglam.destination);
+  kaynak.start(t);
+  kaynak.stop(t + 0.09);
+
+  const osc = baglam.createOscillator();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(govde * 1.7, t);
+  osc.frequency.exponentialRampToValueAtTime(govde, t + 0.035);
+  const k2 = baglam.createGain();
+  k2.gain.setValueAtTime(ses * 0.55, t);
+  k2.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  osc.connect(k2).connect(baglam.destination);
+  osc.start(t);
+  osc.stop(t + 0.1);
+}
+
+function tikla(fn) {
+  if (!baglam || baglam.state !== 'running') return;
+  try {
+    fn();
+  } catch {
+    // Ses yalnız süs.
+  }
+}
+
+/** Taş kondu. */
+export const hamleSesi = () => tikla(() => tik(0));
+/** Taş alındı: daha sert, iki katmanlı vuruş. */
+export const almaSesi = () => tikla(() => {
+  tik(0, { frekans: 1450, ses: 0.85, govde: 135 });
+  tik(0.04, { frekans: 2400, ses: 0.3, govde: 220 });
+});
+/** Rok: iki taş art arda. */
+export const rokSesi = () => tikla(() => {
+  tik(0);
+  tik(0.12, { frekans: 2100, ses: 0.45 });
+});
+/** Şah: taş sesi ve üstünde kısa bir uyarı notası. */
+export const sahSesi = () => {
+  tikla(() => tik(0, { frekans: 1700, ses: 0.7 }));
+  cal([[988, 0.03, 0.14, 0.07, 'sine'], [1319, 0.09, 0.16, 0.06, 'sine']]);
+};
+/** Oyun başladı. */
+export const oyunBasladiSesi = () => cal([[523, 0, 0.12, 0.1], [784, 0.1, 0.2, 0.1]]);
+/** Berabere ya da iptal. */
+export const berabereSesi = () => cal([[587, 0, 0.18, 0.1], [587, 0.16, 0.25, 0.08]]);
+/** Süre azaldı (10 sn). */
+export const azSureSesi = () => cal([[1175, 0, 0.09, 0.09, 'square'], [1175, 0.15, 0.09, 0.07, 'square']]);
+
+/** SAN'a göre doğru taş sesi (Qxf7#, O-O, exd5, Nf3+...). */
+export function satrancSesi(san) {
+  if (!san) return;
+  if (san.includes('+') || san.includes('#')) sahSesi();
+  else if (san.startsWith('O-O')) rokSesi();
+  else if (san.includes('x')) almaSesi();
+  else hamleSesi();
+}

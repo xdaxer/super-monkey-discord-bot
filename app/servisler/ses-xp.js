@@ -1,6 +1,8 @@
 import { ayarGetir, sistemAcikMi } from '../lib/ayarlar.js';
 import { veritabani } from '../lib/db.js';
-import { SES_GUNLUK_AYAR, SES_PERIYOT_MS, sesXpAlanlar, sesXpVer } from '../lib/seviye.js';
+import {
+  SES_GUNLUK_AYAR, SES_PERIYOT_MS, sesDurumlari, sesXpAlanlar, sesXpVer,
+} from '../lib/seviye.js';
 import { xpBonusu, xpSonrasi } from '../lib/seviye-odul.js';
 
 /**
@@ -15,13 +17,7 @@ export async function birTur(client, { db = veritabani(), guildId, simdi = Date.
   const tavan = ayarGetir(db, guild.id, SES_GUNLUK_AYAR);
   if (!(tavan > 0)) return { verilen: 0 };
 
-  const durumlar = [...guild.voiceStates.cache.values()].map((d) => ({
-    kanalId: d.channelId,
-    kullaniciId: d.id,
-    bot: d.member?.user?.bot ?? false,
-    sagir: Boolean(d.selfDeaf || d.serverDeaf),
-    susturulmus: Boolean(d.selfMute || d.serverMute),
-  }));
+  const durumlar = sesDurumlari(guild);
 
   let verilen = 0;
   for (const kullaniciId of sesXpAlanlar(durumlar, { afkKanalId: guild.afkChannelId })) {

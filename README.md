@@ -16,7 +16,8 @@ destek talepleri ve seviye sistemi gibi sunucu işlerinin yanında, BTD6
 - **Topluluk:** destek talebi (transkriptli kapanış ve isteğe bağlı yapay zekâ
   asistanı), başvuru formu, anket, çekiliş, hatırlatıcı, oylama kanalı, yıldız
   panosu, özel ses odaları, davet takibi.
-- **Seviye:** mesaj ve ses XP'si, seviye rolleri, sıralama, görsel profil kartı.
+- **Seviye:** mesaj ve ses XP'si, seviye rolleri, sıralama, görsel profil kartı,
+  ses süresi sıralaması (haftalık ve toplam) ve saat başarımları.
 - **Bildirim:** YouTube RSS ile yeni video duyurusu; seçmeli bildirim rolleri.
 - **Muz ekonomisi:**
   - Kazanma ve birikim: günlük ödül, meslekli çalışma (makro önleyen ustabaşı

@@ -38,6 +38,8 @@ import { hisseDongusuBaslat } from './servisler/hisse.js';
 import { piyangoDongusuBaslat } from './servisler/piyango.js';
 import { supheliDongusuBaslat } from './servisler/supheli.js';
 import { sesXpDongusuBaslat } from './servisler/ses-xp.js';
+import { satrancKur } from './servisler/satranc.js';
+import { sesSureDongusuBaslat } from './servisler/ses-sure.js';
 import { hatirlaticiDongusuBaslat } from './servisler/hatirlatici.js';
 import { yedekDongusuBaslat } from './servisler/yedek.js';
 import { youtubeDongusuBaslat } from './servisler/youtube.js';
@@ -166,20 +168,25 @@ async function main() {
   const yarismaDurdur = yarismaDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   // Seste duranlara dakikada bir XP (docs/ekonomi.md → "Ses XP'si").
   const sesXpDurdur = sesXpDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
+  // Ses süresi sıralaması ve saat başarımları (lib/ses-sure.js, docs/ekonomi.md → "Ses süresi sıralaması").
+  const sesSureDurdur = sesSureDongusuBaslat(client, { db, guildId: izinliGuild(), logger: console });
   // Yedekleme ayarları tek guild kapsamında tutuluyor (D-SUNUCU-KILIDI).
   const yedekDurdur = yedekDongusuBaslat({ db, guildId: izinliGuild(), logger: console });
   // Discord Activity'nin API'si (activity/ ön yüzü; nginx /api/ → buraya). webPort boşsa kapalı.
   const webPort = Number(optionalEnv('webPort'));
+  const oturumlar = oturumDeposu();
+  // Satranç: süren oyunlar ve canlı bağlantı (web sunucusunun upgrade olayı).
+  const satranc = webPort > 0 ? satrancKur({ db, guildId: izinliGuild(), oturumlar, client }) : null;
   const webDurdur = webPort > 0
     ? webSunucusuBaslat({
       db,
       client,
       guildId: izinliGuild(),
-      oturumlar: oturumDeposu(),
+      oturumlar,
       rotalar: tumRotalar,
       clientId: optionalEnv('clientID'),
       clientSecret: optionalEnv('clientSecret'),
-    }, { port: webPort, logger: console })
+    }, { port: webPort, logger: console, upgrade: satranc?.upgrade })
     : async () => {};
 
   const kapat = async () => {
@@ -196,7 +203,9 @@ async function main() {
     yarismaDurdur();
     hisseDurdur();
     sesXpDurdur();
+    sesSureDurdur();
     yedekDurdur();
+    satranc?.durdur();
     await webDurdur();
     await client.destroy().catch(() => {});
     process.exit(0);

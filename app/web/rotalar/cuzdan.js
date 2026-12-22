@@ -44,6 +44,7 @@ import { kullaniciGetir } from '../../lib/seviye.js';
 import {
   degerMetni, haftaBaslangici, kendiSirasi, SIRALAMA_KIMLIKLERI, SIRALAMA_TURLERI, siralama,
 } from '../../lib/siralamalar.js';
+import { SES_DIPNOT, SES_TURLERI, sesSiralamaAcikMi } from '../../lib/ses-sure.js';
 import { uyelikKademesi } from '../../lib/uyelik-carpan.js';
 import { YONETICI_CARPAN, yoneticiCarpani } from '../../lib/yonetici-carpan.js';
 import { uyeOzeti } from '../gorsel.js';
@@ -599,7 +600,13 @@ export const rotalar = [
     calistir(b) {
       const tur = b.sorgu.get('tur') || 'muz';
       if (!SIRALAMA_KIMLIKLERI.includes(tur)) hata('Böyle bir sıralama türü yok.');
-      const { db, guildId, kullaniciId } = b;
+      const { db, kullaniciId } = b;
+      // Ses süresi gerçek sunucunundur: etkinlik yarışmasının sanal sunucusunda da oradan okunur.
+      const sesTuru = SES_TURLERI.includes(tur);
+      const anaGuild = b.anaGuildId ?? b.guildId;
+      const sesAcik = sesSiralamaAcikMi(db, anaGuild);
+      if (sesTuru && !sesAcik) hata('Ses süresi sıralaması bu sunucuda kapalı.');
+      const guildId = sesTuru ? anaGuild : b.guildId;
       const simdi = Date.now();
       const bilgi = SIRALAMA_TURLERI[tur];
 
@@ -615,14 +622,15 @@ export const rotalar = [
 
       return {
         tur,
-        turler: SIRALAMA_KIMLIKLERI.map((k) => ({
+        turler: SIRALAMA_KIMLIKLERI.filter((k) => sesAcik || !SES_TURLERI.includes(k)).map((k) => ({
           kimlik: k, ad: SIRALAMA_TURLERI[k].ad, simge: SIRALAMA_TURLERI[k].simge,
         })),
         baslik: bilgi.baslik,
         bos: bilgi.bos,
         satirlar: liste,
         kendi: kendi ? satir(kendi, kendi.sira) : null,
-        haftaBaslangic: tur === 'kumar' ? haftaBaslangici(simdi) : null,
+        haftaBaslangic: tur === 'kumar' || tur === 'ses' ? haftaBaslangici(simdi) : null,
+        dipnot: sesTuru ? SES_DIPNOT : null,
       };
     },
   },

@@ -5,7 +5,7 @@
  */
 
 import {
-  Backpack, Castle, ChartCandlestick, Crown, Dices, Handshake, Landmark, PawPrint, ShieldCheck, Skull, Store, Swords, Target, Tractor, Trophy, UserRound, Wallet,
+  Backpack, Castle, ChartCandlestick, ChessKnight, Crown, Dices, Handshake, Landmark, PawPrint, ShieldCheck, Skull, Store, Swords, Target, Tractor, Trophy, UserRound, Wallet,
 } from 'lucide-react';
 import { lazy } from 'react';
 
@@ -24,6 +24,9 @@ export const EKRANLAR = [
   {
     kimlik: 'klan', ad: 'Klan', ikon: Castle, grup: 'Oyun', yeni: true, Bilesen: lazy(() => import('./Klan.jsx')),
   },
+  {
+    kimlik: 'satranc', ad: 'Satranç', ikon: ChessKnight, grup: 'Oyun', yeni: true, Bilesen: lazy(() => import('./Satranc.jsx')),
+  },
   { kimlik: 'sosyal', ad: 'Düello & Takas', ikon: Swords, grup: 'Oyun', Bilesen: lazy(() => import('./Sosyal.jsx')) },
   { kimlik: 'boss', ad: 'Boss', ikon: Skull, grup: 'Oyun', Bilesen: lazy(() => import('./Boss.jsx')) },
   { kimlik: 'magaza', ad: 'Mağaza', ikon: Store, grup: 'Eşyalar', Bilesen: lazy(() => import('./Magaza.jsx')) },
@@ -39,7 +42,7 @@ export const EKRANLAR = [
 ];
 
 /** Etkinlik yarışmasında kapalı ekranlar (app/lib/yarisma.js KAPALI_YOLLAR ile uyumlu). */
-export const ETKINLIKTE_KAPALI = ['profil', 'klan', 'sosyal', 'pazar'];
+export const ETKINLIKTE_KAPALI = ['profil', 'klan', 'sosyal', 'pazar', 'satranc'];
 
 /** Kullanıcının görebileceği ekranlar. */
 export const gorunurEkranlar = (yonetici, etkinlik = false) => EKRANLAR

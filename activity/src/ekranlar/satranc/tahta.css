@@ -1,0 +1,116 @@
+/*
+ * Satranç tahtası: chessground (Lichess, GPL-3) üzerine chess.com düzeni,
+ * Activity renkleri. Taşlar cburnett seti (Colin M.L. Burnett, GPLv2+),
+ * chessground paketinin içinden gelir. Lisans notu: docs/satranc-lisans.md.
+ *
+ * Düzen chess.com'daki gibi: düz iki renkli kareler, köşeler hafif yuvarlak,
+ * koordinatlar kenar karelerin köşesinde karşıt renkte, gidilebilecek kareler
+ * koyu yarı saydam noktayla, alınabilen taş halkayla, son hamle muz sarısıyla.
+ */
+@import '@lichess-org/chessground/assets/chessground.base.css';
+@import '@lichess-org/chessground/assets/chessground.cburnett.css';
+
+.satranc-tahta {
+  container-type: inline-size;
+  --kare-acik: #f2e6cc;
+  --kare-koyu: #c9963f;
+  --vurgu-son: rgb(255 212 59 / 0.55);
+  --vurgu-secili: rgb(255 212 59 / 0.7);
+  --nokta: rgb(28 20 6 / 0.2);
+}
+
+.satranc-tahta > .cg-wrap {
+  width: 100%;
+  aspect-ratio: 1;
+  height: auto;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Sol üst kare açık (a8); 2×2'lik karo tekrar eder. */
+.satranc-tahta cg-board {
+  background: repeating-conic-gradient(var(--kare-koyu) 0 25%, var(--kare-acik) 0 50%) 0 0 / 25% 25%;
+}
+
+.satranc-tahta cg-board square.last-move {
+  background-color: var(--vurgu-son);
+}
+
+.satranc-tahta cg-board square.selected {
+  background-color: var(--vurgu-secili);
+}
+
+.satranc-tahta cg-board square.move-dest {
+  background: radial-gradient(var(--nokta) 19%, transparent 20%);
+}
+
+.satranc-tahta cg-board square.move-dest:hover {
+  background: rgb(28 20 6 / 0.12);
+}
+
+.satranc-tahta cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0%, transparent 79%, var(--nokta) 80%);
+}
+
+.satranc-tahta cg-board square.premove-dest {
+  background: radial-gradient(rgb(125 211 252 / 0.45) 19%, transparent 20%);
+}
+
+.satranc-tahta cg-board square.current-premove {
+  background-color: rgb(125 211 252 / 0.45);
+}
+
+.satranc-tahta cg-board square.check {
+  background: radial-gradient(ellipse at center, rgb(251 113 133 / 1) 0%, rgb(225 29 72 / 0.85) 30%, rgb(225 29 72 / 0) 75%);
+}
+
+/* Koordinatlar: chess.com gibi kenar karelerin içinde, karşıt renkte. */
+.satranc-tahta .cg-wrap coords {
+  opacity: 1;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: clamp(8px, 2.2cqw, 13px);
+  z-index: 3;
+}
+
+.satranc-tahta .cg-wrap coords.ranks {
+  left: 0;
+  top: 0;
+  width: 12.5%;
+  height: 100%;
+}
+
+.satranc-tahta .cg-wrap coords.ranks coord {
+  transform: none;
+  padding: 3% 0 0 5%;
+  text-align: left;
+}
+
+.satranc-tahta .cg-wrap coords.files {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 12.5%;
+  text-transform: lowercase;
+  align-items: flex-end;
+}
+
+.satranc-tahta .cg-wrap coords.files coord {
+  padding: 0 4% 2% 0;
+  text-align: right;
+}
+
+/* Beyaz yönde a1 koyu: tek sıradakiler koyu karede (açık yazı). Siyah yönde tersi. */
+.satranc-tahta .cg-wrap coords coord:nth-child(odd) { color: var(--kare-acik); }
+.satranc-tahta .cg-wrap coords coord:nth-child(even) { color: var(--kare-koyu); }
+.satranc-tahta .cg-wrap coords.black coord:nth-child(odd) { color: var(--kare-koyu); }
+.satranc-tahta .cg-wrap coords.black coord:nth-child(even) { color: var(--kare-acik); }
+
+/* Terfi seçicisi: taş resimleri aynı cburnett kurallarından gelsin diye cg-wrap içinde. */
+.satranc-terfi piece {
+  position: static;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-size: cover;
+}

@@ -3,6 +3,7 @@ import { InteractionContextType, SlashCommandBuilder } from 'discord.js';
 import { gomu, PINGSIZ, zaman } from '../../lib/bicim.js';
 import { veritabani } from '../../lib/db.js';
 import { muz } from '../../lib/ekonomi.js';
+import { SES_DIPNOT, SES_TURLERI, sesSiralamaAcikMi } from '../../lib/ses-sure.js';
 import {
   degerMetni, haftaBaslangici, kendiSirasi, SIRALAMA_KIMLIKLERI, SIRALAMA_TURLERI, siralama,
 } from '../../lib/siralamalar.js';
@@ -14,7 +15,7 @@ export const SIRALAMA_ADEDI = 10;
 
 export const data = new SlashCommandBuilder()
   .setName('zenginler')
-  .setDescription(`Sunucunun ilk ${SIRALAMA_ADEDI} üyesi: muz, servet, seviye, koleksiyon, seri, prestij ya da haftalık kumar.`)
+  .setDescription(`Sunucunun ilk ${SIRALAMA_ADEDI} üyesi: muz, servet, seviye, koleksiyon, seri, prestij, kumar ya da ses.`)
   .setContexts(InteractionContextType.Guild)
   .addStringOption((o) => o
     .setName('tur').setDescription('Neye göre sıralansın (varsayılan: muz)')
@@ -26,6 +27,11 @@ export async function execute(interaction) {
   const bilgi = SIRALAMA_TURLERI[tur] ?? SIRALAMA_TURLERI.muz;
   const guildId = interaction.guildId;
   const simdi = Date.now();
+
+  if (SES_TURLERI.includes(tur) && !sesSiralamaAcikMi(db, guildId)) {
+    await interaction.reply({ content: 'Ses süresi sıralaması bu sunucuda kapalı.' });
+    return;
+  }
 
   const liste = siralama(db, guildId, tur, { limit: SIRALAMA_ADEDI, simdi });
   if (liste.length === 0) {
@@ -47,6 +53,10 @@ export async function execute(interaction) {
   if (tur === 'kumar') {
     satirlar.push('', `-# ${zaman(haftaBaslangici(simdi), 'f')} tarihinden (Pazartesi 00:00) beri bahis ve kumar kazancı farkı; kasa ödülleri sayılmaz.`);
   }
+  if (tur === 'ses') {
+    satirlar.push('', `-# ${zaman(haftaBaslangici(simdi), 'f')} tarihinden (Pazartesi 00:00) beri. ${SES_DIPNOT}`);
+  }
+  if (tur === 'sesToplam') satirlar.push('', `-# ${SES_DIPNOT}`);
 
   const embed = gomu('bilgi', `${interaction.guild.name} — ${bilgi.baslik}`).setDescription(satirlar.join('\n'));
   // On bir kişi etiketleniyor; PINGSIZ olmasa hepsine bildirim giderdi.

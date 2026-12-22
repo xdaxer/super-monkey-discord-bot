@@ -128,6 +128,16 @@ export const AYARLAR = {
   'seviye.sesXpGunluk': {
     etiket: 'Ses XP\'si: günlük tavan (0 = kapalı)', tur: 'sayi', varsayilan: 1_000, min: 0, max: 100_000,
   },
+  // Ses süresi sıralaması (lib/ses-sure.js): /zenginler tur:ses ve Activity sıralaması.
+  'seviye.sesSiralama': { etiket: 'Ses süresi sıralaması', tur: 'acik', varsayilan: true },
+  'seviye.sesGunlukDk': {
+    etiket: 'Ses sıralaması: günde en çok sayılan dakika (0 = sınırsız)', tur: 'sayi', varsayilan: 960, min: 0, max: 1_440,
+  },
+  'seviye.sesDuyuruKanal': { etiket: 'Ses sıralaması: Pazartesi haftalık duyuru kanalı', tur: 'kanal', varsayilan: null },
+  'seviye.sesSaatlikMuz': {
+    etiket: 'Ses sıralaması: sayılan her saat için muz (0 = kapalı)', tur: 'sayi', varsayilan: 10_000, min: 0, max: 1_000_000,
+  },
+  'seviye.sesDm': { etiket: 'Ses sıralaması: sesten çıkınca DM ile özet', tur: 'acik', varsayilan: true },
   'seviye.mesaj': {
     etiket: 'Seviye atlama mesajı',
     tur: 'metin',
