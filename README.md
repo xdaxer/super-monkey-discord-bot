@@ -10,6 +10,14 @@ through a **Discord Activity**, a web interface that opens inside Discord.
 > The bot runs only in the server set by `guildID` in `.env`. If it is added to
 > another server it leaves by itself. It is not designed for multiple servers.
 
+![Discord Activity: daily reward, crate opening, boss fight and stock market](docs/images/activity.gif)
+
+| Weekly boss | Monkey farm |
+| --- | --- |
+| ![Boss screen](docs/images/boss.png) | ![Farm screen](docs/images/ciftlik.png) |
+
+<sub>The Activity in demo mode, with sample data.</sub>
+
 ## Features
 
 - **Server management:** ban, kick, mute, warnings, bulk delete, AutoMod
@@ -153,6 +161,9 @@ those it does include are not covered by the license.
 - **The strike music** (`activity/public/ses/m7.mp3`) is not in the repository.
   If you add the file it plays during a strike. If you don't, the strike is
   silent.
+
+- **The screenshots** under `docs/images/` show Ninja Kiwi's BTD6 artwork; the
+  same exception applies to that artwork.
 
 This project is not affiliated with or endorsed by Ninja Kiwi.
 

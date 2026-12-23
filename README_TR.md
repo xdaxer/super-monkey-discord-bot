@@ -10,6 +10,14 @@ destek talepleri ve seviye sistemi gibi sunucu işlerinin yanında, BTD6
 > Bot yalnız `.env` içindeki `guildID` sunucusunda çalışır. Başka bir sunucuya
 > eklenirse kendiliğinden ayrılır. Çok sunuculu kullanım için tasarlanmadı.
 
+![Discord Activity: günlük ödül, kasa açma, boss ve borsa](docs/images/activity.gif)
+
+| Haftalık boss | Maymun çiftliği |
+| --- | --- |
+| ![Boss ekranı](docs/images/boss.png) | ![Çiftlik ekranı](docs/images/ciftlik.png) |
+
+<sub>Activity'nin demo modu, örnek veriyle.</sub>
+
 ## Özellikler
 
 - **Sunucu yönetimi:** ban, kick, susturma, uyarı, toplu silme, AutoMod
@@ -149,6 +157,9 @@ kapsamında değildir.
   Kendi kurulumunda bunları kendi görsellerinle değiştirmen önerilir.
 - **Grev müziği** (`activity/public/ses/m7.mp3`) depoda yok. Dosyayı koyarsan
   grev sırasında çalar. Koymazsan grev sessiz oynanır.
+
+- **`docs/images/`** altındaki ekran görüntülerinde Ninja Kiwi'nin BTD6
+  görselleri yer alır; bu görseller için de aynı istisna geçerlidir.
 
 Bu proje Ninja Kiwi ile bağlantılı değildir ve onun tarafından onaylanmamıştır.
 
