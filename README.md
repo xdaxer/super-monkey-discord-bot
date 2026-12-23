@@ -1,117 +1,121 @@
 # Süper Maymun
 
-Tek bir sunucu için yazılmış, Türkçe, çok amaçlı bir Discord botu. Moderasyon,
-destek talepleri ve seviye sistemi gibi sunucu işlerinin yanında, BTD6
-(Bloons TD 6) temalı bir **muz ekonomisi** de içerir. Ekonominin tamamı bir
-**Discord Activity** (Discord içinde açılan web arayüzü) üzerinden oynanır.
+English | [Türkçe](README_TR.md)
 
-> Bot yalnız `.env` içindeki `guildID` sunucusunda çalışır. Başka bir sunucuya
-> eklenirse kendiliğinden ayrılır. Çok sunuculu kullanım için tasarlanmadı.
+A multi-purpose Discord bot in Turkish, written for a single server. Alongside
+server work such as moderation, support tickets and a level system, it has a
+**banana economy** themed on BTD6 (Bloons TD 6). The whole economy is played
+through a **Discord Activity**, a web interface that opens inside Discord.
 
-## Özellikler
+> The bot runs only in the server set by `guildID` in `.env`. If it is added to
+> another server it leaves by itself. It is not designed for multiple servers.
 
-- **Sunucu yönetimi:** ban, kick, susturma, uyarı, toplu silme, AutoMod
-  şablonları, ayarlanabilir log sistemi, otorol, karşılama ve uğurlama
-  görselleri.
-- **Topluluk:** destek talebi (transkriptli kapanış ve isteğe bağlı yapay zekâ
-  asistanı), başvuru formu, anket, çekiliş, hatırlatıcı, oylama kanalı, yıldız
-  panosu, özel ses odaları, davet takibi.
-- **Seviye:** mesaj ve ses XP'si, seviye rolleri, sıralama, görsel profil kartı,
-  ses süresi sıralaması (haftalık ve toplam) ve saat başarımları.
-- **Bildirim:** YouTube RSS ile yeni video duyurusu; seçmeli bildirim rolleri.
-- **Muz ekonomisi:**
-  - Kazanma ve birikim: günlük ödül, meslekli çalışma (makro önleyen ustabaşı
-    yoklamasıyla), görevler, başarımlar.
-  - Eşyalar ve ticaret: kasa açma ve 63 kartlık koleksiyon, takas, topluluk
-    pazarı.
-  - Finans: banka (vadeli mevduat), kredi, borsa.
-  - Oyunlar ve etkinlikler: kumar (slot, rulet, mines, blackjack, at yarışı
-    ve diğerleri), düellolar, haftalık boss, piyango.
-  - İlerleme: maymun çiftliği ve prestij.
-- **Activity yönetim paneli:**
-  - Ekonomi defteri ve istatistikler.
-  - Üye yönetimi ve uzaklaştırma.
-  - Etkinlikler, mağaza ve pazar ayarları.
-- **Yedekleme:** periyodik `VACUUM INTO` yedeği ve `/yedek` komutu.
+## Features
 
-Ekonomi kuralları ve sayıları [`docs/para.md`](docs/para.md), özellik
-listesinin koddaki karşılıkları [`docs/kullanim.md`](docs/kullanim.md) içinde.
+- **Server management:** ban, kick, mute, warnings, bulk delete, AutoMod
+  templates, configurable logging, auto role, welcome and goodbye images.
+- **Community:** support tickets (closed with a transcript, with an optional AI
+  assistant), application form, polls, giveaways, reminders, voting channel,
+  starboard, private voice rooms, invite tracking.
+- **Levels:** message and voice XP, level roles, leaderboard, visual profile
+  card, voice time ranking (weekly and total) and hour achievements.
+- **Notifications:** new video announcements through YouTube RSS; opt-in
+  notification roles.
+- **Banana economy:**
+  - Earning and saving: daily reward, jobs (with a foreman check that prevents
+    macros), quests, achievements.
+  - Items and trading: crate opening and a 63-card collection, trades, a
+    community market.
+  - Finance: bank (term deposits), loans, stock market.
+  - Games and events: gambling (slots, roulette, mines, blackjack, horse racing
+    and others), duels, a weekly boss, a lottery.
+  - Progression: monkey farm and prestige.
+- **Activity admin panel:**
+  - Economy ledger and statistics.
+  - Member management and suspension.
+  - Event, shop and market settings.
+- **Backups:** periodic `VACUUM INTO` backups and the `/yedek` command.
 
-## Gereksinimler
+Economy rules and numbers are in [`docs/para.md`](docs/para.md), and where each
+feature lives in the code is in [`docs/kullanim.md`](docs/kullanim.md). Both are
+in Turkish.
 
-- **Node.js 24 veya üstü.** Veritabanı Node'un yerleşik `node:sqlite`
-  modülüdür, ayrı bir veritabanı sunucusu gerekmez.
-- **Bir Discord uygulaması:**
-  - [Developer Portal](https://discord.com/developers/applications)'da bot
-    kullanıcısı olan bir uygulama oluştur.
-  - Bot → Privileged Gateway Intents altında **Server Members** ve **Message
-    Content** anahtarlarını aç.
-  - Bunlar kapalıysa bot yine açılır, ama karşılama mesajları ve silinen
-    mesajın içeriğinin loglanması çalışmaz.
-- *(Activity için)* Discord'un erişebileceği bir alan adı ve bir web sunucusu
-  (örnek nginx ayarı aşağıda).
-- *(İsteğe bağlı)* Destek talebi asistanı için
-  [Claude Code](https://claude.com/claude-code) CLI. Kurulu değilse asistan
-  hiçbir şey yapmaz.
+## Requirements
 
-## Kurulum
+- **Node.js 24 or later.** The database is Node's built-in `node:sqlite`
+  module, so no separate database server is needed.
+- **A Discord application:**
+  - Create an application with a bot user in the
+    [Developer Portal](https://discord.com/developers/applications).
+  - Under Bot → Privileged Gateway Intents, turn on **Server Members** and
+    **Message Content**.
+  - The bot still starts without them, but welcome messages and logging the
+    content of deleted messages will not work.
+- *(For the Activity)* A domain Discord can reach and a web server (sample nginx
+  configuration below).
+- *(Optional)* The [Claude Code](https://claude.com/claude-code) CLI for the
+  support ticket assistant. If it is not installed, the assistant does nothing.
+
+## Installation
 
 ```sh
-git clone <depo-adresi> && cd <depo>/app
+git clone <repo-url> && cd <repo>/app
 npm ci
-cp .env.example .env     # token, clientID, guildID ve authorUserID'yi doldur
-npm run verify           # .env değerlerini Discord API'sine karşı sınar
-npm run deploy           # slash komutları sunucuya kaydeder
+cp .env.example .env     # fill in token, clientID, guildID and authorUserID
+npm run verify           # checks the .env values against the Discord API
+npm run deploy           # registers the slash commands with the server
 npm start
 ```
 
-Veritabanı ilk açılışta `app/veri/bot.sqlite` olarak oluşur. Bütün `.env`
-anahtarları [`app/.env.example`](app/.env.example) içinde açıklamalıdır.
+The database is created at `app/veri/bot.sqlite` on first start. Every `.env`
+key is documented in [`app/.env.example`](app/.env.example).
 
-### Sunucu düzeni
+### Server layout
 
-Moderasyon, AutoMod, anket, hatırlatıcı ve yedek dışındaki sistemler (ekonomi
-dahil) varsayılan olarak kapalıdır. `/ayar liste` ile görülür, `/ayar sistem`
-ile açılır, `/ayar ayarla` ile kanal ve rol bağlanır.
+Everything except moderation, AutoMod, polls, reminders and backups is off by
+default, including the economy. See the systems with `/ayar liste`, turn them on
+with `/ayar sistem`, and connect channels and roles with `/ayar ayarla`.
 
-Kanal ve rolleri kuran betikler `app/` içinde `npm run <ad>` ile çalışır. Hepsi
-yeniden çalıştırılabilir, çoğu `-- --dene` ile önce ne yapacağını gösterir.
+The scripts that create channels and roles run in `app/` with `npm run <name>`.
+All of them can be run again, and most show what they would do first with
+`-- --dene`.
 
-| Betik | Ne kurar |
+| Script | What it sets up |
 | --- | --- |
-| `kanallar` | Destek, transkript ve seviye kanalları |
-| `seviyerol` | Seviye rolleri |
-| `rozetrol` | Rozet rolleri |
-| `prestijrol` | Prestij rolleri |
-| `ozelses` | "Oda oluştur" ses kanalı |
-| `uyelik` | YouTube üyelik kanalları |
-| `bildirimpanel` | Bildirim rolü paneli |
-| `muzemoji` | Para birimi emojisi |
-| `rolikon` | Rol ikonları |
+| `kanallar` | Support, transcript and level channels |
+| `seviyerol` | Level roles |
+| `rozetrol` | Badge roles |
+| `prestijrol` | Prestige roles |
+| `ozelses` | "Create a room" voice channel |
+| `uyelik` | YouTube membership channels |
+| `bildirimpanel` | Notification role panel |
+| `muzemoji` | Currency emoji |
+| `rolikon` | Role icons |
 
-Önerilen kurulum sırası: [`docs/kullanim.md`](docs/kullanim.md#kurulum-sırası-önerilen).
+Recommended setup order (Turkish): [`docs/kullanim.md`](docs/kullanim.md#kurulum-sırası-önerilen).
 
 ## Discord Activity
 
-Arayüz `activity/` altında: React, Vite ve Tailwind. Activity'nin API'si ayrı
-bir süreç değil, bot sürecinin içinde çalışır (`app/web/`). Botla aynı
-veritabanını ve aynı oyun kurallarını kullanır.
+The interface is under `activity/`: React, Vite and Tailwind. The Activity's API
+is not a separate process; it runs inside the bot process (`app/web/`) and uses
+the same database and the same game rules as the bot.
 
-1. `app/.env` içinde şunları doldur:
+1. Fill in these values in `app/.env`:
    - `clientSecret`: Developer Portal → OAuth2.
-   - `webPort`: API'nin dinleyeceği yerel port, örneğin `3090`.
-   - `yayinDizini`: web kökü, örneğin `/var/www/activity`.
-2. Botu yeniden başlat. API yalnız `127.0.0.1:webPort` adresini dinler.
-3. Arayüzü derleyip yayınla:
+   - `webPort`: the local port the API listens on, for example `3090`.
+   - `yayinDizini`: the web root, for example `/var/www/activity`.
+2. Restart the bot. The API listens only on `127.0.0.1:webPort`.
+3. Build and publish the interface:
    ```sh
    cd activity
    npm ci
-   npm run yayinla   # vite build ve yayinDizini'ne kopyalama
+   npm run yayinla   # vite build, then copies to yayinDizini
    ```
-4. Web sunucusunda statik dosyaları sun ve `/api/` isteklerini bota aktar:
+4. Serve the static files from your web server and proxy `/api/` requests to
+   the bot:
    ```nginx
    server {
-       server_name activity.ornek.com;
+       server_name activity.example.com;
        root /var/www/activity;
        index index.html;
 
@@ -127,74 +131,75 @@ veritabanını ve aynı oyun kurallarını kullanır.
        }
    }
    ```
-5. Developer Portal'da şunları yap:
-   - **Activities** özelliğini aç.
-   - **URL Mappings** altında kök yolu (`/`) bu alan adına yönlendir.
-   - OAuth2 → Redirects altına en az bir adres ekle (yer tutucu olarak
-     `https://127.0.0.1` yeterli).
+5. In the Developer Portal:
+   - Enable **Activities**.
+   - Under **URL Mappings**, point the root path (`/`) to this domain.
+   - Add at least one address under OAuth2 → Redirects (`https://127.0.0.1` is
+     enough as a placeholder).
 
-## Görseller ve ses
+## Images and audio
 
-Bu depo görsel ve seslerin bir kısmını **içermez**; bazıları içerilse de lisans
-kapsamında değildir.
+This repository does **not** include some of the images and audio, and some of
+those it does include are not covered by the license.
 
-- **Kart, meslek, maymun ve rozet görselleri** sunucunun özel emojilerinden
-  gelir (`btd_dart`, `btd_engineer`, …). Bot bunları adlarıyla bulur. Emoji
-  yoksa arayüz yedek simgeyi ya da ikonu gösterir.
-- **`app/varliklar/para.png`** ile **`activity/public/ciftlik/`** altındaki
-  görseller Ninja Kiwi'nin BTD6 oyunundan alınmıştır. Bu görsellerin hakları
-  Ninja Kiwi'ye aittir ve bu depodaki AGPL lisansının **kapsamında değildir**.
-  Kendi kurulumunda bunları kendi görsellerinle değiştirmen önerilir.
-- **Grev müziği** (`activity/public/ses/m7.mp3`) depoda yok. Dosyayı koyarsan
-  grev sırasında çalar. Koymazsan grev sessiz oynanır.
+- **Card, job, monkey and badge images** come from the server's custom emoji
+  (`btd_dart`, `btd_engineer`, …). The bot finds them by name. If an emoji is
+  missing, the interface shows a fallback symbol or icon.
+- **`app/varliklar/para.png`** and the images under
+  **`activity/public/ciftlik/`** are taken from Ninja Kiwi's game BTD6. The
+  rights to these images belong to Ninja Kiwi, and they are **not covered** by
+  this repository's AGPL license. Replacing them with your own images in your
+  installation is recommended.
+- **The strike music** (`activity/public/ses/m7.mp3`) is not in the repository.
+  If you add the file it plays during a strike. If you don't, the strike is
+  silent.
 
-Bu proje Ninja Kiwi ile bağlantılı değildir ve onun tarafından onaylanmamıştır.
+This project is not affiliated with or endorsed by Ninja Kiwi.
 
-## Geliştirme
+## Development
 
 ```sh
-cd app && npm test           # birim testleri (node --test)
-cd activity && npm run dev   # yerel önizleme
+cd app && npm test           # unit tests (node --test)
+cd activity && npm run dev   # local preview
 ```
 
-Yerel önizleme `vite.config.js` içinde `/api` isteklerini `127.0.0.1:3091`
-adresine yönlendirir. Bu adreste bir önizleme API'si çalıştırman gerekir.
+The local preview proxies `/api` requests to `127.0.0.1:3091` in
+`vite.config.js`. You need to run a preview API at that address.
 
-### Proje yapısı
+### Project structure
 
 ```
 app/
-  app.js            bot girişi
-  commands/         slash komutlar (dizin başına bir modül)
-  events/           Discord olay dinleyicileri
-  lib/              iş kuralları (komut ve web rotaları aynı fonksiyonları çağırır)
-  servisler/        zamanlı işler (banka, boss, borsa, YouTube, yedek …)
-  web/              Activity API'si (node:http)
-  scripts/          bir kerelik kurulum ve bakım betikleri
-  test/             node --test birim testleri
-activity/           Discord Activity arayüzü (React + Vite)
-docs/               kullanım ve ekonomi belgeleri
+  app.js            bot entry point
+  commands/         slash commands (one module per directory)
+  events/           Discord event listeners
+  lib/              business rules (commands and web routes call the same functions)
+  servisler/        scheduled jobs (bank, boss, stock market, YouTube, backups …)
+  web/              Activity API (node:http)
+  scripts/          one-off setup and maintenance scripts
+  test/             node --test unit tests
+activity/           Discord Activity interface (React + Vite)
+docs/               usage and economy documents (Turkish)
 ```
 
-### Katkı kuralları
+### Contribution rules
 
-- Kod, yorumlar ve arayüz metinleri **Türkçe**dir. Yeni kod da çevresindeki
-  adlandırmaya uymalı.
-- Activity arayüzünde **emoji kullanılmaz**. Bunun yerine `lucide-react`
-  ikonları ya da oyun öğeleri için BTD görselleri (`Gorsel`, `EmojiIkon`)
-  kullanılır.
-- Ekonomi kuralı `app/lib/` içinde bir kez yazılır. Slash komut ve web rotası
-  aynı fonksiyonu çağırır, kural kopyalanmaz.
-- Yeni davranış için `app/test/` altına test eklenir.
+- Code, comments and interface text are in **Turkish**. New code should follow
+  the naming around it.
+- **No emoji** in the Activity interface. Use `lucide-react` icons instead, or
+  BTD images (`Gorsel`, `EmojiIkon`) for game items.
+- An economy rule is written once, in `app/lib/`. The slash command and the web
+  route call the same function; the rule is not copied.
+- New behavior gets a test under `app/test/`.
 
-## Lisans
+## License
 
 Copyright © 2026 xdaxer
 
-Bu program özgür yazılımdır: [GNU Affero Genel Kamu Lisansı sürüm 3](LICENSE)
-(AGPL-3.0) koşulları altında dağıtabilir ve değiştirebilirsin. Değiştirilmiş
-bir sürümü başkalarının kullanımına açık bir sunucuda çalıştırıyorsan, o
-sürümün kaynak kodunu da kullanıcılarına sunmalısın.
+This program is free software: you can redistribute and modify it under the
+terms of the [GNU Affero General Public License version 3](LICENSE) (AGPL-3.0).
+If you run a modified version on a server that others can use, you must also
+offer that version's source code to its users.
 
-Yukarıdaki "Görseller ve ses" bölümünde sayılan üçüncü taraf varlıklar bu
-lisansın kapsamında değildir.
+The third-party assets listed under "Images and audio" above are not covered by
+this license.
