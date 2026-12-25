@@ -277,6 +277,14 @@ describe('gösterim yardımcıları', () => {
     assert.match(odulMetni({ kasa: 'kasa-ahsap' }, String), /Ahşap Kasa/);
   });
 
+  it('kumar görevlerinin adı sayılma şartını söyler', () => {
+    const kumar = [...Object.values(GUNLUK_HAVUZ), ...Object.values(HAFTALIK_HAVUZ)].flat()
+      .filter((g) => g.tur.startsWith('kumar'));
+    assert.equal(kumar.length, 5);
+    for (const g of kumar) assert.match(g.ad, /bahis en az 100 muz/);
+    for (const g of kumar.filter((k) => k.tur === 'kumar-kazan')) assert.match(g.ad, /kâr en az bahsin yarısı/);
+  });
+
   it('kanca olay listeleri', () => {
     const bitti = (net) => ({ bahis: 100, biten: { bahis: 100, net } });
     assert.deepEqual(kumarOlaylari(bitti(50)), [{ tur: 'kumar' }, { tur: 'kumar-kazan' }]);

@@ -17,6 +17,7 @@ import {
 import { esyaGetir } from './esyalar.js';
 import { kasaVer } from './kasalar.js';
 import { borcaKes } from './kredi.js';
+import { KUMAR_SAYIM_MIN } from './kumar.js';
 import { carpanUygula, prestijCarpani } from './prestij-carpan.js';
 import { uyelikCarpani } from './uyelik-carpan.js';
 import { yoneticiCarpani } from './yonetici-carpan.js';
@@ -46,12 +47,16 @@ export const GOREV_TURLERI = Object.freeze([
 const MUZ = (miktar) => ({ muz: miktar });
 const KASA = (kasa) => ({ kasa });
 
+// Sayılma şartı görev adında yazar: küçük bahis oynayan üye görevi bozuk sanıyordu.
+const BAHIS_SARTI = `(bahis en az ${KUMAR_SAYIM_MIN} muz)`;
+const KAR_SARTI = `(bahis en az ${KUMAR_SAYIM_MIN} muz, kâr en az bahsin yarısı)`;
+
 /** Günlük havuz; her gün bir kolay, bir orta, bir zor görev düşer. */
 export const GUNLUK_HAVUZ = Object.freeze({
   kolay: [
     { kimlik: 'g-mesaj-10', tur: 'mesaj', hedef: 10, ad: '10 sohbet ödülü topla', odul: MUZ(120) },
     { kimlik: 'g-gunluk', tur: 'gunluk', hedef: 1, ad: 'Günlük ödülünü al', odul: MUZ(120) },
-    { kimlik: 'g-kumar-3', tur: 'kumar', hedef: 3, ad: '3 kez kumar oyna', odul: MUZ(120) },
+    { kimlik: 'g-kumar-3', tur: 'kumar', hedef: 3, ad: `3 kez kumar oyna ${BAHIS_SARTI}`, odul: MUZ(120) },
     { kimlik: 'g-gonder-100', tur: 'gonder', hedef: 100, ad: 'Birilerine toplam 100 muz gönder', odul: MUZ(120) },
   ],
   orta: [
@@ -61,9 +66,9 @@ export const GUNLUK_HAVUZ = Object.freeze({
     { kimlik: 'g-magaza-1', tur: 'magaza', hedef: 1, ad: 'Mağazadan bir şey al', odul: MUZ(220) },
   ],
   zor: [
-    { kimlik: 'g-kumar-kazan-3', tur: 'kumar-kazan', hedef: 3, ad: 'Kumarda 3 kez kârla ayrıl', odul: KASA('kasa-ahsap') },
+    { kimlik: 'g-kumar-kazan-3', tur: 'kumar-kazan', hedef: 3, ad: `Kumarda 3 kez kârla ayrıl ${KAR_SARTI}`, odul: KASA('kasa-ahsap') },
     { kimlik: 'g-kasa-5', tur: 'kasa-ac', hedef: 5, ad: '5 kasa aç', odul: MUZ(350) },
-    { kimlik: 'g-kumar-15', tur: 'kumar', hedef: 15, ad: '15 kez kumar oyna', odul: MUZ(350) },
+    { kimlik: 'g-kumar-15', tur: 'kumar', hedef: 15, ad: `15 kez kumar oyna ${BAHIS_SARTI}`, odul: MUZ(350) },
     { kimlik: 'g-kart-yeni-2', tur: 'kart-yeni', hedef: 2, ad: 'Koleksiyonuna 2 yeni kart ekle', odul: KASA('kasa-ahsap') },
   ],
 });
@@ -72,12 +77,12 @@ export const GUNLUK_HAVUZ = Object.freeze({
 export const HAFTALIK_HAVUZ = Object.freeze({
   orta: [
     { kimlik: 'h-mesaj-150', tur: 'mesaj', hedef: 150, ad: '150 sohbet ödülü topla', odul: MUZ(2_000) },
-    { kimlik: 'h-kumar-40', tur: 'kumar', hedef: 40, ad: '40 kez kumar oyna', odul: MUZ(2_000) },
+    { kimlik: 'h-kumar-40', tur: 'kumar', hedef: 40, ad: `40 kez kumar oyna ${BAHIS_SARTI}`, odul: MUZ(2_000) },
     { kimlik: 'h-kasa-10', tur: 'kasa-ac', hedef: 10, ad: '10 kasa aç', odul: KASA('kasa-demir') },
   ],
   zor: [
     { kimlik: 'h-gunluk-7', tur: 'gunluk', hedef: 7, ad: 'Haftanın her günü günlük ödülü al', odul: MUZ(4_500) },
-    { kimlik: 'h-kumar-kazan-15', tur: 'kumar-kazan', hedef: 15, ad: 'Kumarda 15 kez kârla ayrıl', odul: MUZ(4_000) },
+    { kimlik: 'h-kumar-kazan-15', tur: 'kumar-kazan', hedef: 15, ad: `Kumarda 15 kez kârla ayrıl ${KAR_SARTI}`, odul: MUZ(4_000) },
     { kimlik: 'h-kart-yeni-6', tur: 'kart-yeni', hedef: 6, ad: 'Koleksiyonuna 6 yeni kart ekle', odul: KASA('kasa-altin') },
     { kimlik: 'h-gonder-5000', tur: 'gonder', hedef: 5_000, ad: 'Birilerine toplam 5.000 muz gönder', odul: MUZ(3_000) },
   ],
